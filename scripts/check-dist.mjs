@@ -65,6 +65,13 @@ check(
   "all " + journeys.length + " journeys pre-rendered",
   "journeys missing from pre-rendered HTML: " + missing.map((m) => m.place).join(", ")
 );
+// the region label must come from the data, not a second hand-maintained list
+const badLabels = journeys.filter((j) => !j.country || !html.includes(j.country));
+check(
+  badLabels.length === 0,
+  "all " + journeys.length + " region labels rendered from journeys.json",
+  "region labels missing or hand-maintained: " + badLabels.map((m) => m.place).join(", ")
+);
 check(
   html.includes("I haven't been") || html.includes("I haven&#39;t been"),
   "closing line pre-rendered",
@@ -99,6 +106,17 @@ const broken = refs.filter((r) => {
   return !existsSync(path.join(DIST, r)) && !existsSync(path.join(DIST, r, "index.html"));
 });
 check(broken.length === 0, refs.length + " internal refs resolve", "broken internal refs: " + broken.join(", "));
+
+// --- every in-page anchor must land on a real element ---
+// (a fragment pointing at a mid-band column slices the photo above it, which is
+// how the old #about link produced a half-cut Japan photo)
+const fragments = [...html.matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+const danglingFragments = fragments.filter((id) => !new RegExp('id="' + id + '"').test(html));
+check(
+  danglingFragments.length === 0,
+  fragments.length + " in-page anchors resolve to ids",
+  "anchors with no matching id: " + (danglingFragments.join(", ") || "none")
+);
 
 for (const m of oks) console.log("  PASS  " + m);
 for (const m of fails) console.log("  FAIL  " + m);

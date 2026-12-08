@@ -4,8 +4,7 @@
   --ink: #0b0a14;
   --ink2: #12233f;
   --night: #1b1230;
-  --teal: #2c7c8c;
-  --teal-b: #37a3ae;
+  --teal-b: #37a3ae; /* links, focus ring, information labels - never decoration */
   --orange: #e8793f;
   --gold: #f7c97e;
   --cream: #f4ede4;
@@ -42,6 +41,11 @@ img { display: block; max-width: 100%; }
 
 a { color: var(--teal-b); text-decoration: none; }
 a:hover { color: var(--cream); }
+:focus-visible {
+  outline: 2px solid var(--teal-b);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 
 /* The only glass on the site: one nav pill, plus a chip per band.
    Never nested inside anything with opacity < 1 (that makes it a backdrop
@@ -230,9 +234,9 @@ a:hover { color: var(--cream); }
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(55, 163, 174, 0.55) 18%,
-    rgba(232, 121, 63, 0.85) 52%,
-    rgba(247, 201, 126, 0.72) 74%,
+    color-mix(in srgb, var(--teal-b) 55%, transparent) 18%,
+    color-mix(in srgb, var(--orange) 85%, transparent) 52%,
+    color-mix(in srgb, var(--gold) 72%, transparent) 74%,
     transparent
   );
 }

@@ -22,10 +22,8 @@ const PHOTOS: Record<string, ImageMetadata> = {
   'iceland-rainbow': iceland,
   'switzerland-grindelwald': switzerland,
 };
-const photo = (slug: string) => PHOTOS[slug];
 
 const hero = journeys[0];
-const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland + Finland', 'France + Switzerland'];
 ---
 <Base
   title="York Chan — photographs and software from Hong Kong"
@@ -33,10 +31,11 @@ const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland +
 >
   <section class="hero" id="top">
     <Picture
-      src={photo(hero.photo)}
+      src={PHOTOS[hero.photo]}
       formats={['avif', 'webp']}
       widths={[768, 1280, 1600]}
       sizes="100vw"
+      width={1600}
       alt={hero.alt}
       loading="eager"
       fetchpriority="high"
@@ -45,8 +44,8 @@ const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland +
       class="hero-img"
     />
     <div class="scrim"></div>
-    <nav class="glass nav">
-      <a href="#journey">journey</a><a href="#about">about</a><a href="https://github.com/yyorkchan">github</a>
+    <nav class="glass nav" aria-label="Sections">
+      <a href="#journey">journey</a><a href="https://github.com/yyorkchan">github</a>
     </nav>
     <div class="hero-inner">
       <p class="mono">York Chan · Hong Kong · 35°N</p>
@@ -56,7 +55,7 @@ const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland +
         the closest thing I have to time travel.
       </p>
     </div>
-    <div class="cue mono">scroll ↓</div>
+    <div class="cue mono" aria-hidden="true">scroll ↓</div>
   </section>
 
   <div id="journey">
@@ -64,19 +63,20 @@ const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland +
       <section class={`band ${i % 2 === 1 ? 'band-flip' : ''}`}>
         <div class="media">
           <Picture
-            src={photo(j.photo)}
+            src={PHOTOS[j.photo]}
             formats={['avif', 'webp']}
             widths={[405, 810, 1080]}
             sizes="(max-width: 860px) 100vw, 42vw"
+            width={1080}
             alt={j.alt}
             loading="lazy"
             fallbackFormat="webp"
-            quality={65}
+            quality={58}
           />
           <span class="glass chip">{j.n} · {j.place} · {j.year}</span>
         </div>
-        <div class="text" id={i === 0 ? 'about' : undefined}>
-          <p class="mono">{bandTitles[i]}</p>
+        <div class="text">
+          <p class="mono">{j.country}</p>
           <h2>{j.headline}</h2>
           <p>{j.body}</p>
         </div>
@@ -91,7 +91,7 @@ const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland +
       <p class="end-sub">
         Over seven journeys · countless moments · one camera<br />and a habit of pointing it at the sky
       </p>
-      <nav class="end-links"><a href="https://github.com/yyorkchan">GitHub</a><a href="#top">Back to top</a></nav>
+      <nav class="end-links" aria-label="Elsewhere"><a href="https://github.com/yyorkchan">GitHub</a><a href="#top">Back to top</a></nav>
     </div>
     <div class="horizon"></div>
     <footer class="foot mono"><span>York Chan · Hong Kong</span><span>Photographs mine, sky borrowed</span></footer>

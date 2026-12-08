@@ -1,12 +1,15 @@
 name: Deploy to GitHub Pages
 
-# Inert until this repo is pushed to GitHub with Pages set to "GitHub Actions".
-# The build job runs the same checks as `npm run check`, so a page that loses its
-# canonical, its JSON-LD or its pre-rendered journey text cannot ship.
+# NOT ARMED. Runs only when triggered by hand (Actions -> "Run workflow"),
+# so pushing main cannot deploy before the site has been reviewed locally.
+# When you are ready to deploy on every push, add this back:
+#   on:
+#     push:
+#       branches: [main]
+#     workflow_dispatch:
+# and set Settings -> Pages -> Source to "GitHub Actions".
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

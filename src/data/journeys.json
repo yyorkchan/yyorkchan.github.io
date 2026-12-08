@@ -2,7 +2,7 @@
   {
     "n": "01",
     "place": "Tokyo",
-    "region": "Japan · 2024.01",
+    "country": "Japan",
     "year": 2024,
     "photo": "tokyo-parted-sky",
     "alt": "Tokyo at dusk, deep blue clouds parting above an orange horizon band with Mount Fuji a small grey triangle in the centre",
@@ -12,7 +12,7 @@
   {
     "n": "02",
     "place": "Taiwan",
-    "region": "Taiwan · 2024.05",
+    "country": "Taiwan",
     "year": 2024,
     "photo": "taiwan-farm",
     "alt": "A white windmill with a red-trimmed roof standing on a green ridgeline in Taiwan, mountains behind",
@@ -22,7 +22,7 @@
   {
     "n": "03",
     "place": "Okinawa",
-    "region": "Japan · 2025.07",
+    "country": "Japan",
     "year": 2025,
     "photo": "okinawa-sunset",
     "alt": "Silhouetted crowd and palm trees against a setting sun in Okinawa",
@@ -32,7 +32,7 @@
   {
     "n": "04",
     "place": "Hong Kong",
-    "region": "Hong Kong · 2025.11",
+    "country": "Hong Kong",
     "year": 2025,
     "photo": "hongkong-peak",
     "alt": "Hong Kong seen from the Peak, harbour water teal and towers catching gold light",
@@ -42,7 +42,7 @@
   {
     "n": "05",
     "place": "Hokkaido",
-    "region": "Japan · 2026.01",
+    "country": "Japan",
     "year": 2026,
     "photo": "hokkaido-driving",
     "alt": "View through a windscreen at dusk, orange streetlights blurred across a snowy Hokkaido road",
@@ -52,7 +52,7 @@
   {
     "n": "06",
     "place": "Nordic",
-    "region": "Iceland + Finland · 2026.03",
+    "country": "Iceland + Finland",
     "year": 2026,
     "photo": "iceland-rainbow",
     "alt": "A rainbow arcing across a frozen waterfall in Iceland with people in colourful raincoats on snow",
@@ -62,7 +62,7 @@
   {
     "n": "07",
     "place": "Europe",
-    "region": "France + Switzerland · 2026.08",
+    "country": "France + Switzerland",
     "year": 2026,
     "photo": "switzerland-grindelwald",
     "alt": "Alpenglow raking the cliff face above Grindelwald, village chalets and green meadow in cool blue shadow",
