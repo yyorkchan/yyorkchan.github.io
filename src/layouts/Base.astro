@@ -1,0 +1,42 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+
+// Person schema: what lets a search engine tie this site to the person.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'York Chan',
+  alternateName: 'yyorkchan',
+  url: canonical,
+  jobTitle: 'Software engineer',
+  knowsAbout: ['Rust', 'Go', 'C#', 'Hong Kong'],
+  sameAs: ['https://github.com/yyorkchan'],
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

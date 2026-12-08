@@ -1,0 +1,106 @@
+// Asserts the built page is indexable and pre-rendered. Run after `npm run build`.
+import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+const DIST = "dist";
+const fails = [];
+const oks = [];
+const check = (cond, okMsg, failMsg) => (cond ? oks.push(okMsg) : fails.push(failMsg));
+
+const indexPath = path.join(DIST, "index.html");
+if (!existsSync(indexPath)) {
+  console.error("dist/index.html missing - run `npm run build` first");
+  process.exit(1);
+}
+const html = await readFile(indexPath, "utf8");
+const journeys = JSON.parse(await readFile("src/data/journeys.json", "utf8"));
+
+// --- structure ---
+const h1s = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)];
+check(h1s.length === 1, "one <h1>", "expected exactly 1 <h1>, found " + h1s.length);
+
+const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/)?.[1]?.trim();
+check(
+  Boolean(title) && title.length <= 65,
+  "title (" + (title?.length ?? 0) + " chars)",
+  "title missing or over 65 chars: " + (title ?? "none")
+);
+
+const desc = html.match(/<meta[^>]+name="description"[^>]+content="([^"]*)"/)?.[1];
+check(
+  Boolean(desc) && desc.length >= 50 && desc.length <= 160,
+  "meta description (" + (desc?.length ?? 0) + " chars)",
+  "meta description missing or outside 50-160 chars: " + (desc ? desc.length + " chars" : "none")
+);
+
+// --- canonical ---
+const canonical = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/)?.[1];
+check(
+  canonical === "https://yyorkchan.github.io/",
+  "canonical " + canonical,
+  "canonical missing or not https://yyorkchan.github.io/ - got " + (canonical ?? "none")
+);
+
+// --- JSON-LD ---
+const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+let person = false;
+for (const raw of blocks) {
+  try {
+    const o = JSON.parse(raw);
+    if (o["@type"] === "Person" && o.name) person = true;
+  } catch (e) {
+    fails.push("JSON-LD block does not parse: " + e.message);
+  }
+}
+check(person, "JSON-LD Person parses", "no valid JSON-LD Person block (found " + blocks.length + " block(s))");
+
+// --- must not be excluded from search ---
+check(!/noindex/i.test(html), "no noindex", "page contains 'noindex'");
+
+// --- journey content must be PRE-RENDERED, not injected by JS ---
+const missing = journeys.filter((j) => !html.includes(j.place) || !html.includes(j.headline));
+check(
+  missing.length === 0,
+  "all " + journeys.length + " journeys pre-rendered",
+  "journeys missing from pre-rendered HTML: " + missing.map((m) => m.place).join(", ")
+);
+check(
+  html.includes("I haven't been") || html.includes("I haven&#39;t been"),
+  "closing line pre-rendered",
+  "closing line missing from HTML"
+);
+
+// --- every <img> is sized (protects CLS) ---
+const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+const unsized = imgs.filter((t) => !/\bwidth=/.test(t) || !/\bheight=/.test(t));
+check(
+  imgs.length > 0 && unsized.length === 0,
+  "all " + imgs.length + " <img> have width+height",
+  "<img> without width/height: " + unsized.length
+);
+
+// --- crawlability files ---
+check(existsSync(path.join(DIST, "sitemap-index.xml")), "sitemap-index.xml exists", "dist/sitemap-index.xml missing");
+if (existsSync(path.join(DIST, "robots.txt"))) {
+  const robots = await readFile(path.join(DIST, "robots.txt"), "utf8");
+  check(
+    /User-agent:\s*\*/i.test(robots) && /Allow:\s*\//i.test(robots) && /Sitemap:/i.test(robots),
+    "robots.txt allows and points at sitemap",
+    "robots.txt must Allow: / and name a Sitemap"
+  );
+} else {
+  fails.push("dist/robots.txt missing");
+}
+
+// --- internal refs must resolve to real files ---
+const refs = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)].map((m) => m[1]);
+const broken = refs.filter((r) => {
+  return !existsSync(path.join(DIST, r)) && !existsSync(path.join(DIST, r, "index.html"));
+});
+check(broken.length === 0, refs.length + " internal refs resolve", "broken internal refs: " + broken.join(", "));
+
+for (const m of oks) console.log("  PASS  " + m);
+for (const m of fails) console.log("  FAIL  " + m);
+console.log("\n" + oks.length + " passed, " + fails.length + " failed");
+process.exit(fails.length ? 1 : 0);

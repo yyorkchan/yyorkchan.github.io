@@ -1,0 +1,518 @@
+<!doctype html>
+<!--
+  PROTOTYPE — THROWAWAY. Not product code.
+  Question: "How should yyorkchan.github.io look?"
+  Three structurally different variants, switchable via ?variant=A|B|C.
+  A = Horizon   (cinematic photo bands, image leads)
+  B = Index     (typographic archive, no hero, text leads, hover preview)
+  C = Constellation (night-sky canvas, glass cards lead)
+  Open: open prototype/index.html  — flip variants with ← → or the bottom bar.
+  Add &flat=1 to cap the hero and see the whole flow in one tall screenshot.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>York Chan — prototype</title>
+<style>
+  /* ---- palette extracted from the photographs ---- */
+  :root{
+    --ink:#0B0A14; --ink2:#12233F; --night:#1B1230;
+    --teal:#2C7C8C; --teal-b:#37A3AE;
+    --orange:#E8793F; --gold:#F7C97E;
+    --cream:#F4EDE4; --muted:#9A92AD;
+
+    --sans:"SF Pro Display",-apple-system,"Helvetica Neue",Inter,system-ui,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--cream);font-family:var(--sans);
+       -webkit-font-smoothing:antialiased;overflow-x:hidden}
+  img{display:block;max-width:100%}
+  .mono{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;
+        text-transform:uppercase;color:var(--muted)}
+  a{color:var(--teal-b);text-decoration:none}
+  a:hover{color:var(--cream)}
+
+  /* ---- the only glass in the site: 3 surfaces, nav-layer only ---- */
+  .glass{background:rgba(21,14,36,.94);border:1px solid rgba(255,255,255,.14);
+         border-radius:999px;color:var(--cream)}
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .glass{background:rgba(21,14,36,.52);
+           -webkit-backdrop-filter:blur(18px) saturate(160%);
+           backdrop-filter:blur(18px) saturate(160%);
+           box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 8px 32px rgba(10,7,18,.55)}
+  }
+  @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+    .glass{background:rgb(21,14,36);backdrop-filter:none;-webkit-backdrop-filter:none}
+  }
+
+  /* ============ VARIANT A — HORIZON ============ */
+  .A .a-hero{position:relative;height:100svh;min-height:620px;display:grid;
+             place-items:center;overflow:hidden}
+  .A.flat .a-hero{height:min(100svh,760px)}
+  .a-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+  /* left vignette keeps every hero word on dark; the photo still owns the right half */
+  .a-scrim{position:absolute;inset:0;background:
+     linear-gradient(90deg,rgba(11,10,20,.97) 0%,rgba(11,10,20,.90) 38%,rgba(11,10,20,.52) 62%,rgba(11,10,20,.14) 100%),
+     linear-gradient(180deg,rgba(11,10,20,.66) 0%,rgba(11,10,20,.04) 30%,rgba(11,10,20,.24) 68%,var(--ink) 100%)}
+  .a-nav{position:absolute;top:26px;left:50%;transform:translateX(-50%);z-index:3;
+         display:flex;gap:26px;padding:11px 24px;font-family:var(--mono);
+         font-size:.7rem;letter-spacing:.16em;text-transform:uppercase}
+  .a-nav a{color:var(--cream);opacity:.82}
+  .a-nav a:first-child{color:var(--teal-b);opacity:1}
+  .a-hero-inner{position:relative;z-index:2;width:min(1120px,90vw);text-align:left}
+  .a-hero-inner .mono{color:var(--gold);margin-bottom:22px}
+  .a-hero-inner h1{font-size:clamp(2.6rem,6.4vw,5.4rem);line-height:.96;
+      letter-spacing:-.035em;font-weight:600;text-wrap:balance;max-width:16ch}
+  .a-hero-inner h1 em{font-family:var(--serif);font-style:italic;font-weight:400;
+      color:var(--gold);letter-spacing:-.01em}
+  .a-sub{margin-top:26px;max-width:42ch;font-family:var(--serif);
+         font-size:1.12rem;line-height:1.55;color:rgba(244,237,228,.86)}
+  .a-cue{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);z-index:2;color:var(--cream);opacity:.6}
+
+  .a-band{display:grid;grid-template-columns:1fr 1fr;align-items:center;
+          gap:clamp(28px,5vw,80px);padding:clamp(56px,9vw,140px) clamp(24px,6vw,96px)}
+  .a-band--flip .a-media{order:2}
+  .a-media{position:relative;border-radius:2px;overflow:hidden}
+  .a-media img{width:100%;height:clamp(300px,42vw,540px);object-fit:cover}
+  .a-chip{position:absolute;left:16px;bottom:16px;padding:8px 16px;border-radius:999px;
+          font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase}
+  .a-text .mono{color:var(--teal-b);margin-bottom:16px}
+  .a-text h2{font-size:clamp(1.9rem,3.2vw,2.9rem);line-height:1.02;letter-spacing:-.03em;
+             font-weight:600;margin-bottom:20px;text-wrap:balance}
+  .a-text p{font-family:var(--serif);font-size:1.1rem;line-height:1.65;
+            color:rgba(244,237,228,.82);max-width:44ch}
+  .a-note{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+
+  /* ============ VARIANT B — INDEX ============ */
+  .B{background:var(--ink)}
+  .b-head{padding:clamp(72px,9vw,122px) clamp(24px,6vw,96px) clamp(22px,3.4vw,40px)}
+  .b-head h1{font-size:clamp(2.2rem,4.4vw,3.6rem);letter-spacing:-.035em;font-weight:600}
+  .b-head p{margin-top:14px;font-family:var(--serif);font-size:1.05rem;color:rgba(244,237,228,.7)}
+  .b-index{list-style:none;border-top:1px solid rgba(255,255,255,.12)}
+  .b-cols{display:grid;grid-template-columns:52px minmax(180px,300px) 84px minmax(0,1fr);
+         gap:clamp(12px,3vw,40px);padding:0 clamp(24px,6vw,96px) 10px;
+         border-bottom:1px solid rgba(255,255,255,.12)}
+  .b-row{display:grid;grid-template-columns:52px minmax(180px,300px) 84px minmax(0,1fr);
+         align-items:baseline;gap:clamp(12px,3vw,40px);
+         padding:clamp(18px,2.4vw,30px) clamp(24px,6vw,96px);
+         border-bottom:1px solid rgba(255,255,255,.09);cursor:pointer;
+         transition:background .25s ease,padding-left .25s ease}
+  .b-row:hover,.b-row:focus-visible{background:rgba(44,124,140,.10);padding-left:calc(clamp(24px,6vw,96px) + 10px);outline:none}
+  .b-num{font-family:var(--mono);font-size:.72rem;color:var(--teal-b);letter-spacing:.1em}
+  .b-place{font-size:clamp(1.5rem,2.8vw,2.3rem);letter-spacing:-.03em;font-weight:600;line-height:1}
+  .b-row:hover .b-place{color:var(--gold)}
+  .b-year{font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.1em;text-align:right}
+  .b-line{font-family:var(--serif);font-size:.98rem;line-height:1.5;color:rgba(244,237,228,.62)}
+  .b-preview{position:fixed;z-index:40;width:300px;pointer-events:none;opacity:0;
+             transform:translate(-50%,-50%) scale(.94);transition:opacity .28s ease,transform .28s ease;
+             border-radius:4px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+  .b-preview.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .b-preview img{width:100%;height:190px;object-fit:cover}
+  .b-foot{padding:clamp(40px,6vw,80px) clamp(24px,6vw,96px) clamp(120px,12vw,180px);
+          display:flex;gap:32px;flex-wrap:wrap;font-family:var(--mono);
+          font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+  /* ============ VARIANT C — CONSTELLATION ============ */
+  .C{background:var(--night)}
+  .c-sky{position:fixed;inset:0;z-index:0}
+  .c-sky img{width:100%;height:100%;object-fit:cover;opacity:.62}
+  /* a bright glow behind the glass — without something to bend, backdrop-filter is invisible */
+  .c-sky::after{content:"";position:absolute;inset:0;
+      background:
+        radial-gradient(46% 40% at 50% 28%,rgba(232,121,63,.40),rgba(55,163,174,.20) 48%,rgba(55,163,174,0) 74%),
+        radial-gradient(120% 80% at 50% 0%,rgba(27,18,48,.26),rgba(11,10,20,.93) 78%)}
+  .C .wrap{position:relative;z-index:1}
+  .c-hero{min-height:min(70svh,620px);display:grid;place-items:center;padding:110px 24px 40px}
+  .c-intro{padding:clamp(30px,4vw,52px);border-radius:26px;max-width:620px;text-align:center}
+  .c-intro .mono{color:var(--gold);margin-bottom:18px}
+  .c-intro h1{font-size:clamp(2rem,4vw,3.1rem);letter-spacing:-.035em;font-weight:600;line-height:1.02}
+  .c-intro h1 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold)}
+  .c-intro p{margin-top:18px;font-family:var(--serif);font-size:1.02rem;line-height:1.6;
+             color:rgba(244,237,228,.85)}
+  .c-flow{display:grid;gap:clamp(26px,4vw,54px);padding:0 clamp(20px,7vw,120px) clamp(140px,14vw,220px)}
+  .c-card{border-radius:22px;overflow:hidden;width:min(560px,100%);
+          margin-left:calc(var(--off) * 1px);border:1px solid rgba(255,255,255,.16)}
+  .c-card img{width:100%;height:clamp(180px,26vw,300px);object-fit:cover}
+  .c-card .c-body{padding:20px 24px 26px;background:rgba(11,10,20,.42)}
+  .c-card .mono{color:var(--teal-b);margin-bottom:10px}
+  .c-card h2{font-size:1.5rem;letter-spacing:-.02em;font-weight:600;margin-bottom:10px}
+  .c-card p{font-family:var(--serif);font-size:.98rem;line-height:1.55;color:rgba(244,237,228,.8)}
+  .c-card:nth-child(even){justify-self:end}
+
+  /* ============ floating prototype switcher (not part of the design) ============ */
+  .proto-bar{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:99;
+    display:flex;align-items:center;gap:14px;padding:9px 12px;border-radius:999px;
+    background:#f4ede4;color:#0b0a14;font-family:var(--mono);font-size:.72rem;
+    letter-spacing:.1em;text-transform:uppercase;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+  .proto-bar button{border:0;background:rgba(11,10,20,.09);color:#0b0a14;cursor:pointer;
+    width:30px;height:30px;border-radius:50%;font-size:1rem;line-height:1}
+  .proto-bar button:hover{background:rgba(11,10,20,.2)}
+  .proto-bar b{font-weight:600;min-width:190px;text-align:center}
+  .proto-tag{opacity:.5;font-size:.6rem}
+
+  /* ---- closing: change of voice, serif, then a horizon in the photo's colours ---- */
+  .a-end{position:relative;padding:clamp(120px,17vw,230px) clamp(24px,6vw,96px) 0;
+         text-align:center;background:var(--ink)}
+  .a-end-inner{max-width:740px;margin:0 auto}
+  .a-end .mono{color:var(--gold);margin-bottom:34px}
+  .a-end h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.6rem,3.4vw,2.55rem);
+            line-height:1.3;letter-spacing:-.012em;text-wrap:balance;color:var(--cream)}
+  .a-end h2 em{font-style:italic;color:var(--gold)}
+  .a-end-sub{margin-top:28px;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;
+             text-transform:uppercase;color:var(--muted);line-height:2}
+  .a-end-links{margin-top:42px;display:flex;gap:34px;justify-content:center;flex-wrap:wrap;
+               font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+  .a-horizon{height:1px;margin-top:clamp(88px,13vw,160px);background:linear-gradient(90deg,
+      transparent,rgba(55,163,174,.55) 18%,rgba(232,121,63,.85) 52%,rgba(247,201,126,.72) 74%,transparent)}
+  .a-foot{padding:26px clamp(24px,6vw,96px) 120px;display:flex;justify-content:space-between;
+          flex-wrap:wrap;gap:14px;font-size:.62rem;color:var(--muted)}
+
+  /* PROTOTYPE-ONLY: ?onlyLast=1 isolates the final band */
+  body.only-last main > section{display:none!important}
+  body.only-last #b7{display:grid!important}
+
+  /* PROTOTYPE-ONLY: ?onlyEnd=1 hides hero+bands so the closing can be screenshotted */
+  body.only-end .a-hero,body.only-end .a-band{display:none}
+
+  /* PROTOTYPE-ONLY measuring aid: ?hideText=1 blanks the hero copy (layout unchanged)
+     so the contrast probe can read the true backdrop instead of the glyphs */
+  body.hide-text .a-hero-inner h1,
+  body.hide-text .a-hero-inner h1 em,
+  body.hide-text .a-hero-inner .a-sub,
+  body.hide-text .a-hero-inner .mono,
+  body.hide-text .a-nav,
+  body.hide-text .a-cue{color:transparent!important}
+
+  @media (max-width:860px){
+    .a-band{grid-template-columns:1fr}
+    .a-band--flip .a-media{order:0}
+    .b-row{grid-template-columns:44px 1fr;grid-template-areas:"n p" ". l";row-gap:8px}
+    .b-num{grid-area:n}.b-place{grid-area:p}.b-line{grid-area:l}.b-year{display:none}
+    .c-card{width:100%;margin-left:0}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= A — HORIZON ================= -->
+<main id="vA" hidden>
+  <section class="a-hero">
+    <img class="a-hero-img" src="img/Tokyo_Parted_Sky-2400.webp" alt="Tokyo at dusk, deep blue clouds parting above an orange horizon band with Mount Fuji in silhouette" width="2400" height="1597">
+    <div class="a-scrim"></div>
+    <nav class="glass a-nav"><a href="#">journey</a><a href="#">about</a><a href="#">github</a></nav>
+    <div class="a-hero-inner">
+      <p class="mono">York Chan · Hong Kong · 35°N</p>
+      <h1>I go places and take the <em>light</em> seriously.</h1>
+      <p class="a-sub">Rust, Go, C# and a camera. I build software that has to survive real weather — bus arrival times in Hong Kong, trading systems, things that run at night.</p>
+    </div>
+    <div class="a-cue mono">scroll ↓</div>
+  </section>
+
+  <section class="a-band">
+    <div class="a-media">
+      <img src="img/Tokyo_Parted_Sky-810.webp" alt="Tokyo dusk" width="810" height="539">
+      <span class="glass a-chip">01 · Tokyo · 2024</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">Japan · 2024.01</p>
+      <h2>An hour of blue, one line of orange.</h2>
+      <p>A plane drew straight through both while I was still deciding whether to take the photo.</p>
+    </div>
+  </section>
+
+  <section class="a-band a-band--flip">
+    <div class="a-media">
+      <img src="img/Taiwan_Farm-810.webp" alt="A white windmill on a green ridgeline in Taiwan" width="810" height="456">
+      <span class="glass a-chip">02 · Taiwan · 2024</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">Taiwan · 2024.05</p>
+      <h2>A windmill on a Taiwanese ridge.</h2>
+      <p>Nobody asked why, and it worked anyway.</p>
+    </div>
+  </section>
+
+  <section class="a-band">
+    <div class="a-media">
+      <img src="img/Okinawa_Sunset-810.webp" alt="Silhouetted crowd and palm trees against a setting sun in Okinawa" width="810" height="540">
+      <span class="glass a-chip">03 · Okinawa · 2025</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">Japan · 2025.07</p>
+      <h2>The sun went down in front of a crowd.</h2>
+      <p>Everyone stayed to make sure it was finished.</p>
+    </div>
+  </section>
+
+  <section class="a-band a-band--flip">
+    <div class="a-media">
+      <img src="img/HongKong_Peak-810.webp" alt="Hong Kong seen from the Peak, harbour water teal and towers catching gold light" width="810" height="456">
+      <span class="glass a-chip">04 · Hong Kong · 2025</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">Hong Kong · 2025.11</p>
+      <h2>Home, from high enough up.</h2>
+      <p>It looked like a place I had visited. Harbor water the colour of a terminal prompt.</p>
+    </div>
+  </section>
+
+  <section class="a-band">
+    <div class="a-media">
+      <img src="img/Hokkaido_Driving-810.webp" alt="View through a windscreen at dusk, orange streetlights blurred across a snowy Hokkaido road" width="810" height="540">
+      <span class="glass a-chip">05 · Hokkaido · 2026</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">Japan · 2026.01</p>
+      <h2>Shooting through a windscreen.</h2>
+      <p>Waiting for every streetlight to turn into a bokeh. It took until new year's day.</p>
+    </div>
+  </section>
+
+  <section class="a-band a-band--flip">
+    <div class="a-media">
+      <img src="img/Iceland_Rainbow-810.webp" alt="A rainbow arcing across a frozen waterfall in Iceland with people in colourful raincoats on snow" width="810" height="540">
+      <span class="glass a-chip">06 · Nordic · 2026</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">Iceland + Finland · 2026.03</p>
+      <h2>Ice, a rainbow nobody charged for, then a Finland street with no one on it.</h2>
+      <p>Seven days, two countries, wildly different weather.</p>
+    </div>
+  </section>
+
+  <section class="a-band" id="b7">
+    <div class="a-media">
+      <img src="img/Switzerland_Grindelwald-810.webp" alt="Alpenglow on the cliff face above Grindelwald, chalets and meadow in cool blue shadow" width="810" height="540">
+      <span class="glass a-chip">07 · Europe · 2026</span>
+    </div>
+    <div class="a-text">
+      <p class="mono">France + Switzerland · 2026.08</p>
+      <h2>The mountain takes the last light and holds it.</h2>
+      <p>Grindelwald, last August. Ten minutes before sunset the cliff face lit up and held on long after the village below had gone blue. A tower everyone photographed, and then this.</p>
+    </div>
+  </section>
+
+  <section class="a-end">
+    <div class="a-end-inner">
+      <p class="mono">Where it ends for now</p>
+      <h2>The light will do it again tomorrow, somewhere <em>I haven't been</em>.</h2>
+      <p class="a-end-sub">Seven journeys · thirteen photographs · one camera<br>and a habit of pointing it at the sky</p>
+      <nav class="a-end-links"><a href="#">GitHub</a><a href="#top">Back to top</a></nav>
+    </div>
+    <div class="a-horizon"></div>
+    <footer class="a-foot mono"><span>York Chan · Hong Kong</span><span>Photographs mine, sky borrowed</span></footer>
+  </section>
+</main>
+
+<!-- ================= B — INDEX ================= -->
+<main id="vB" hidden>
+  <header class="b-head">
+    <h1>York Chan</h1>
+    <p>Seven journeys · thirteen photographs · one camera and one phone</p>
+  </header>
+  <div class="b-cols mono"><span>idx</span><span>place</span><span>year</span><span>note</span></div>
+  <ol class="b-index">
+    <li class="b-row" tabindex="0" data-img="img/Tokyo_Parted_Sky-810.webp">
+      <span class="b-num">01</span><span class="b-place">Tokyo</span><span class="b-year">2024</span>
+      <span class="b-line">An hour of blue, one line of orange, and a plane drawing through both.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Taiwan_Farm-810.webp">
+      <span class="b-num">02</span><span class="b-place">Taiwan</span><span class="b-year">2024</span>
+      <span class="b-line">A windmill on a ridge nobody asked for, working anyway.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Okinawa_Sunset-810.webp">
+      <span class="b-num">03</span><span class="b-place">Okinawa</span><span class="b-year">2025</span>
+      <span class="b-line">The sun went down in front of a crowd, and the crowd stayed.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/HongKong_Peak-810.webp">
+      <span class="b-num">04</span><span class="b-place">Hong Kong</span><span class="b-year">2025</span>
+      <span class="b-line">Home, from high enough up to look like somewhere I visited.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Hokkaido_Driving-810.webp">
+      <span class="b-num">05</span><span class="b-place">Hokkaido</span><span class="b-year">2026</span>
+      <span class="b-line">Shooting through a windscreen, waiting for streetlights to blur.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Iceland_Rainbow-810.webp">
+      <span class="b-num">06</span><span class="b-place">Nordic</span><span class="b-year">2026</span>
+      <span class="b-line">Ice, then a Finland street with no one on it.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Paris_Tower-810.webp">
+      <span class="b-num">07</span><span class="b-place">Europe</span><span class="b-year">2026</span>
+      <span class="b-line">A tower everyone photographed, then mountains that dwarfed it.</span></li>
+  </ol>
+  <div class="b-preview" id="bPrev"><img src="img/Tokyo_Parted_Sky-810.webp" alt=""></div>
+  <div class="b-foot"><span>github</span><span>rust · go · c#</span><span>hong kong</span><a href="#">say hello</a></div>
+</main>
+
+<!-- ================= C — CONSTELLATION ================= -->
+<main id="vC" hidden>
+  <div class="c-sky"><img src="img/Switzerland_Stars-2400.webp" alt="" width="2400" height="1601"></div>
+  <div class="wrap">
+    <header class="c-hero">
+      <div class="glass c-intro">
+        <p class="mono">York Chan</p>
+        <h1>Mostly I build things. Sometimes I go <em>look</em> at things.</h1>
+        <p>Rust, Go, C#. Seven journeys so far, and a habit of pointing the camera at the sky.</p>
+      </div>
+    </header>
+    <section class="c-flow">
+      <article class="glass c-card" style="--off:0">
+        <img src="img/Tokyo_Parted_Sky-810.webp" alt="Tokyo dusk with Fuji" width="810" height="539">
+        <div class="c-body"><p class="mono">2024 · Tokyo</p><h2>Blue, then orange</h2>
+          <p>An hour of blue, one line of orange, and a plane drawing through both.</p></div>
+      </article>
+      <article class="glass c-card" style="--off:60">
+        <img src="img/Taiwan_Farm-810.webp" alt="Windmill on a green ridge" width="810" height="456">
+        <div class="c-body"><p class="mono">2024 · Taiwan</p><h2>The windmill</h2>
+          <p>A windmill on a ridge nobody asked for, working anyway.</p></div>
+      </article>
+      <article class="glass c-card" style="--off:0">
+        <img src="img/Okinawa_Sunset-810.webp" alt="Sunset crowd silhouette" width="810" height="540">
+        <div class="c-body"><p class="mono">2025 · Okinawa</p><h2>Everybody stayed</h2>
+          <p>The sun went down in front of a crowd, and the crowd stayed to check.</p></div>
+      </article>
+      <article class="glass c-card" style="--off:60">
+        <img src="img/HongKong_Peak-810.webp" alt="Hong Kong from the Peak" width="810" height="456">
+        <div class="c-body"><p class="mono">2025 · Hong Kong</p><h2>Home, from up here</h2>
+          <p>Home, from high enough up to look like somewhere I visited.</p></div>
+      </article>
+      <article class="glass c-card" style="--off:0">
+        <img src="img/Hokkaido_Driving-810.webp" alt="Windscreen at dusk, Hokkaido" width="810" height="540">
+        <div class="c-body"><p class="mono">2026 · Hokkaido</p><h2>Bokeh</h2>
+          <p>Shooting through a windscreen, waiting for streetlights to blur.</p></div>
+      </article>
+      <article class="glass c-card" style="--off:60">
+        <img src="img/Iceland_Rainbow-810.webp" alt="Rainbow across a frozen waterfall in Iceland" width="810" height="540">
+        <div class="c-body"><p class="mono">2026 · Iceland + Finland</p><h2>Two countries, one week</h2>
+          <p>Ice, then a Finland street with no one on it.</p></div>
+      </article>
+      <article class="glass c-card" style="--off:0">
+        <img src="img/Switzerland_Stars-810.webp" alt="The Milky Way over Switzerland" width="810" height="540">
+        <div class="c-body"><p class="mono">2026 · Paris + Switzerland</p><h2>Rehearsal</h2>
+          <p>A tower everyone photographed, then mountains that dwarfed it.</p></div>
+      </article>
+    </section>
+  </div>
+</main>
+
+<!-- ================= D — HYBRID: A's hero over B's index ================= -->
+<main id="vD" hidden>
+  <section class="a-hero">
+    <img class="a-hero-img" src="img/Switzerland_Grindelwald-2400.webp" alt="Alpenglow raking the cliff face above Grindelwald, village chalets and green meadow in cool blue shadow below" width="1620" height="1080" style="object-position:52% 46%">
+    <div class="a-scrim"></div>
+    <nav class="glass a-nav"><a href="#">journey</a><a href="#">about</a><a href="#">github</a></nav>
+    <div class="a-hero-inner">
+      <p class="mono">York Chan · Hong Kong</p>
+      <h1>The mountain takes the last <em>light</em> and holds it.</h1>
+      <p class="a-sub">Grindelwald, Switzerland, last August. Ten minutes before sunset the cliff face lit up and held on long after the village below went blue. Otherwise I write Rust, Go and C#.</p>
+    </div>
+    <div class="a-cue mono">scroll ↓</div>
+  </section>
+
+  <div class="b-head"><h1>Seven journeys</h1>
+    <p>Thirteen photographs · one camera and one phone · 2024 to now</p></div>
+  <div class="b-cols mono"><span>idx</span><span>place</span><span>year</span><span>note</span></div>
+  <ol class="b-index">
+    <li class="b-row" tabindex="0" data-img="img/Tokyo_Parted_Sky-810.webp">
+      <span class="b-num">01</span><span class="b-place">Tokyo</span><span class="b-year">2024</span>
+      <span class="b-line">An hour of blue, one line of orange, and a plane drawing through both.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Taiwan_Farm-810.webp">
+      <span class="b-num">02</span><span class="b-place">Taiwan</span><span class="b-year">2024</span>
+      <span class="b-line">A windmill on a ridge nobody asked for, working anyway.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Okinawa_Sunset-810.webp">
+      <span class="b-num">03</span><span class="b-place">Okinawa</span><span class="b-year">2025</span>
+      <span class="b-line">The sun went down in front of a crowd, and the crowd stayed.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/HongKong_Peak-810.webp">
+      <span class="b-num">04</span><span class="b-place">Hong Kong</span><span class="b-year">2025</span>
+      <span class="b-line">Home, from high enough up to look like somewhere I visited.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Hokkaido_Driving-810.webp">
+      <span class="b-num">05</span><span class="b-place">Hokkaido</span><span class="b-year">2026</span>
+      <span class="b-line">Shooting through a windscreen, waiting for streetlights to blur.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Iceland_Rainbow-810.webp">
+      <span class="b-num">06</span><span class="b-place">Nordic</span><span class="b-year">2026</span>
+      <span class="b-line">Ice, a rainbow nobody charged for, then a Finland street with no one on it.</span></li>
+    <li class="b-row" tabindex="0" data-img="img/Switzerland_Grindelwald-810.webp">
+      <span class="b-num">07</span><span class="b-place">Europe</span><span class="b-year">2026</span>
+      <span class="b-line">A tower everyone photographed, then a cliff that took the last light.</span></li>
+  </ol>
+  <div class="b-preview" id="bPrev2"><img src="img/Tokyo_Parted_Sky-810.webp" alt=""></div>
+
+  <section class="a-band">
+    <div class="a-media"><img src="img/Okinawa_Sunset-810.webp" alt="Sunset over a crowd in Okinawa" width="810" height="540">
+      <span class="glass a-chip">Okinawa · 2025</span></div>
+    <div class="a-text"><p class="mono">Highlight</p><h2>The sun went down in front of a crowd.</h2>
+      <p>Everyone stayed to make sure it was finished. Four photographs from that week, none of them planned.</p></div>
+  </section>
+  <section class="a-band a-band--flip">
+    <div class="a-media"><img src="img/Iceland_Rainbow-810.webp" alt="Rainbow across a frozen waterfall in Iceland" width="810" height="540">
+      <span class="glass a-chip">Iceland · 2026</span></div>
+    <div class="a-text"><p class="mono">Highlight</p><h2>Ice, and a rainbow nobody charged for.</h2>
+      <p>Then a Finland street with no one on it. Seven days, two countries, wildly different weather.</p></div>
+  </section>
+  <section class="a-band">
+    <div class="a-media"><img src="img/Tokyo_Parted_Sky-810.webp" alt="Tokyo dusk with Fuji" width="810" height="539">
+      <span class="glass a-chip">Tokyo · 2024</span></div>
+    <div class="a-text"><p class="mono">Highlight</p><h2>An hour of blue, one line of orange.</h2>
+      <p>A plane drew straight through both while I was still deciding whether to take the photo.</p></div>
+  </section>
+</main>
+
+<!-- switcher -->
+<div class="proto-bar">
+  <button id="pPrev" aria-label="previous variant">←</button>
+  <b id="pLabel">A (Horizon)</b>
+  <button id="pNext" aria-label="next variant">→</button>
+  <span class="proto-tag">prototype</span>
+</div>
+
+<script>
+const NAMES = {A:"Horizon", B:"Index", C:"Constellation", D:"Hybrid (A hero + B index)"};
+const ORDER = ["A","B","C","D"];
+const params = new URLSearchParams(location.search);
+let cur = (params.get("variant") || "A").toUpperCase();
+if (!ORDER.includes(cur)) cur = "A";
+
+function render(){
+  for (const k of ORDER) {
+    document.getElementById("v" + k).hidden = (k !== cur);
+    document.body.classList.toggle(k, k === cur);
+  }
+  // D is a blend: it reuses A's hero/band styles and B's index styles
+  document.body.classList.toggle("A", cur === "A" || cur === "D");
+  document.body.classList.toggle("B", cur === "B" || cur === "D");
+  document.getElementById("pLabel").textContent = cur + " (" + NAMES[cur] + ")";
+  document.body.classList.toggle("flat", params.get("flat") === "1");
+  document.body.classList.toggle("hide-text", params.get("hideText") === "1");
+  document.body.classList.toggle("only-end", params.get("onlyEnd") === "1");
+  document.body.classList.toggle("only-last", params.get("onlyLast") === "1");
+  const u = new URL(location.href); u.searchParams.set("variant", cur);
+  history.replaceState({}, "", u);
+  window.scrollTo(0,0);
+}
+function step(d){ cur = ORDER[(ORDER.indexOf(cur) + d + ORDER.length) % ORDER.length]; render(); }
+
+document.getElementById("pPrev").onclick = () => step(-1);
+document.getElementById("pNext").onclick = () => step(1);
+addEventListener("keydown", e => {
+  const t = e.target;
+  if (t.matches("input,textarea,[contenteditable]")) return;
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+
+// Variant B: hover preview
+const prev = document.getElementById("bPrev");
+const prevImg = prev.querySelector("img");
+document.querySelectorAll(".b-row").forEach(row => {
+  row.addEventListener("mousemove", e => {
+    prevImg.src = row.dataset.img;
+    prev.style.left = e.clientX + "px";
+    prev.style.top  = e.clientY + "px";
+    prev.classList.add("on");
+  });
+  row.addEventListener("mouseleave", () => prev.classList.remove("on"));
+  row.addEventListener("focus", () => prev.classList.remove("on"));
+});
+
+render();
+</script>
+</body>
+</html>

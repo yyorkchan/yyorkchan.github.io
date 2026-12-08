@@ -1,0 +1,99 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import journeys from '../data/journeys.json';
+
+import tokyo from '../assets/photos/tokyo-parted-sky.jpg';
+import taiwan from '../assets/photos/taiwan-farm.jpg';
+import okinawa from '../assets/photos/okinawa-sunset.jpg';
+import hongkong from '../assets/photos/hongkong-peak.jpg';
+import hokkaido from '../assets/photos/hokkaido-driving.jpg';
+import iceland from '../assets/photos/iceland-rainbow.jpg';
+import switzerland from '../assets/photos/switzerland-grindelwald.jpg';
+
+// Explicit imports, not import.meta.glob: an eager glob imports every photo in the
+// folder, which makes Vite emit the unused originals into dist/.
+const PHOTOS: Record<string, ImageMetadata> = {
+  'tokyo-parted-sky': tokyo,
+  'taiwan-farm': taiwan,
+  'okinawa-sunset': okinawa,
+  'hongkong-peak': hongkong,
+  'hokkaido-driving': hokkaido,
+  'iceland-rainbow': iceland,
+  'switzerland-grindelwald': switzerland,
+};
+const photo = (slug: string) => PHOTOS[slug];
+
+const hero = journeys[0];
+const bandTitles = ['Japan', 'Taiwan', 'Japan', 'Hong Kong', 'Japan', 'Iceland + Finland', 'France + Switzerland'];
+---
+<Base
+  title="York Chan — photographs and software from Hong Kong"
+  description="Photographs and software from Hong Kong. Seven journeys, thirteen photographs, and a habit of pointing the camera at the sky."
+>
+  <section class="hero" id="top">
+    <Picture
+      src={photo(hero.photo)}
+      formats={['avif', 'webp']}
+      widths={[768, 1280, 1600]}
+      sizes="100vw"
+      alt={hero.alt}
+      loading="eager"
+      fetchpriority="high"
+      fallbackFormat="webp"
+      quality={62}
+      class="hero-img"
+    />
+    <div class="scrim"></div>
+    <nav class="glass nav">
+      <a href="#journey">journey</a><a href="#about">about</a><a href="https://github.com/yyorkchan">github</a>
+    </nav>
+    <div class="hero-inner">
+      <p class="mono">York Chan · Hong Kong · 35°N</p>
+      <h1>I go places and take the <em>light</em> seriously.</h1>
+      <p class="hero-sub">
+        Seven journeys so far, and thirteen photographs I kept. Looking back through them is
+        the closest thing I have to time travel.
+      </p>
+    </div>
+    <div class="cue mono">scroll ↓</div>
+  </section>
+
+  <div id="journey">
+    {journeys.map((j, i) => (
+      <section class={`band ${i % 2 === 1 ? 'band-flip' : ''}`}>
+        <div class="media">
+          <Picture
+            src={photo(j.photo)}
+            formats={['avif', 'webp']}
+            widths={[405, 810, 1080]}
+            sizes="(max-width: 860px) 100vw, 42vw"
+            alt={j.alt}
+            loading="lazy"
+            fallbackFormat="webp"
+            quality={65}
+          />
+          <span class="glass chip">{j.n} · {j.place} · {j.year}</span>
+        </div>
+        <div class="text" id={i === 0 ? 'about' : undefined}>
+          <p class="mono">{bandTitles[i]}</p>
+          <h2>{j.headline}</h2>
+          <p>{j.body}</p>
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <section class="end">
+    <div class="end-inner">
+      <p class="mono">Where it ends, for now</p>
+      <h2>The light will do it again tomorrow, somewhere <em>I haven't been</em>.</h2>
+      <p class="end-sub">
+        Over seven journeys · countless moments · one camera<br />and a habit of pointing it at the sky
+      </p>
+      <nav class="end-links"><a href="https://github.com/yyorkchan">GitHub</a><a href="#top">Back to top</a></nav>
+    </div>
+    <div class="horizon"></div>
+    <footer class="foot mono"><span>York Chan · Hong Kong</span><span>Photographs mine, sky borrowed</span></footer>
+  </section>
+</Base>

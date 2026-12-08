@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+
+# Local scratch: spec notes and review working files
+.scratch/
+
+# Prototype: keep index.html as the design source, drop its regenerable
+# image derivatives (the real photos live in src/assets/photos).
+prototype/img/
+prototype/.shots/
+prototype/_src1620/
