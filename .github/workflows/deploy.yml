@@ -1,15 +1,12 @@
 name: Deploy to GitHub Pages
 
-# NOT ARMED. Runs only when triggered by hand (Actions -> "Run workflow"),
-# so pushing main cannot deploy before the site has been reviewed locally.
-# When you are ready to deploy on every push, add this back:
-#   on:
-#     push:
-#       branches: [main]
-#     workflow_dispatch:
-# and set Settings -> Pages -> Source to "GitHub Actions".
+# Runs on every push to main, and can be run by hand from the Actions tab.
+# One-time setup on GitHub before the first run:
+#   Settings -> Pages -> Source: "GitHub Actions"
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
