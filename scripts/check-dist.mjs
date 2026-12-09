@@ -161,7 +161,7 @@ if (cssFiles.length === 0) {
   }
   const inside = (i) => guardRanges.some(([s, e]) => i > s && i < e);
 
-  const settleAt = [...css.matchAll(/@keyframes (settle|settle-photo|drift)\b/g)].map((m) => m.index);
+  const settleAt = [...css.matchAll(/@keyframes (settle|light-up|drift)\b/g)].map((m) => m.index);
   check(
     settleAt.length > 0 && settleAt.every(inside),
     "reveal keyframes live inside the guard",

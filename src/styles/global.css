@@ -189,6 +189,16 @@ a:hover { color: var(--cream); }
   height: 110%;
   object-fit: cover;
 }
+/* Invisible by default, and only ever made opaque inside the @supports guard
+   below. That ordering matters: an always-opaque veil would black out every
+   photograph for any browser without scroll timelines. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
 .chip {
   position: absolute;
   left: 16px;
@@ -325,12 +335,14 @@ a:hover { color: var(--cream); }
       from { opacity: 0; translate: 0 16px; }
       to   { opacity: 1; translate: 0 0; }
     }
-    /* the photo settles instead of sliding, so it reads as arriving. The chip
-       sitting on top is deliberately left static: a moving backdrop would force
-       backdrop-filter to re-blur every frame. */
-    @keyframes settle-photo {
-      from { opacity: 0; scale: 1.03; }
-      to   { opacity: 1; scale: 1; }
+    /* The light comes up: an ink veil over the frame fades away as the band
+       arrives, so the photograph is revealed rather than moved. One opaque
+       layer's opacity - the cheapest thing a compositor can do - and it means
+       something, because this whole site is light arriving at a place at a
+       particular hour. It also replaces the old 3% zoom, which said nothing. */
+    @keyframes light-up {
+      from { opacity: 1; }
+      to   { opacity: 0; }
     }
     @keyframes draw {
       from { transform: scaleX(0); }
@@ -350,12 +362,21 @@ a:hover { color: var(--cream); }
        and the reveal silently never runs. Longhands survive minification.
        animation-duration must be non-zero for scroll timelines in Firefox. */
     .band .media img {
-      animation-name: settle-photo, drift;
-      animation-duration: 1ms, 1ms;
-      animation-timing-function: linear, linear;
-      animation-fill-mode: both, both;
-      animation-timeline: view(), view();
-      animation-range: entry 0% entry 90%, cover 0% cover 100%;
+      animation-name: drift;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+
+    .band .veil {
+      animation-name: light-up;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 12% entry 80%;
     }
 
     /* kicker, headline, body arrive in sequence: one timeline, offset ranges */
