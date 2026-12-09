@@ -1,7 +1,8 @@
-// Verifies the scroll reveal actually runs, and that the stagger is really
-// staggered. Headless screenshots cannot scroll, so this drives Chrome over the
-// DevTools protocol, overrides the host OS reduce-motion setting, scrolls, and
-// reads computed styles.
+// Verifies the scroll reveal actually runs, that the stagger is staggered, and
+// that the photo drifts. Headless screenshots cannot scroll, so this drives Chrome
+// over the DevTools protocol, overrides the host OS reduce-motion setting, scrolls,
+// and reads computed styles - waiting two frames after each scroll, because the
+// timeline only updates on the next frame.
 //
 // Usage: npm run build && (python3 -m http.server 8899 --directory dist &) && npm run probe
 import { spawn } from "node:child_process";
@@ -56,21 +57,34 @@ const send = (method, params = {}) =>
 
 const evaluate = async (expression) => {
   const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + " " + (r.exceptionDetails.exception?.description || ""));
   return r.result?.value;
 };
 
-// photo: opacity + scale. text: the three ranges, to prove the stagger exists.
-const PROBE = `(() => {
+const READ_AT = (offsetExpr) => `(async () => {
   const img = document.querySelector('.band .media img');
+  const band = img.closest('.band');
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  scrollTo({ top: ${offsetExpr}, behavior: 'instant' });
+  await frame();
   const cs = getComputedStyle(img);
+  const byName = (n) => document.getAnimations()
+    .filter(a => a.effect && a.effect.target === img)
+    .find(a => a.animationName === n);
   const range = (sel) => getComputedStyle(document.querySelector(sel)).animationRange;
   return {
-    supports: CSS.supports('animation-timeline: view()'),
+    scrollY: Math.round(scrollY),
+    imgTop: Math.round(img.getBoundingClientRect().top),
     opacity: Number(cs.opacity),
     scale: cs.scale,
-    name: cs.animationName,
-    timeline: cs.animationTimeline,
+    translate: cs.translate,
+    names: document.getAnimations()
+      .filter(a => a.effect && a.effect.target === img)
+      .map(a => a.animationName),
+    settleProgress: (() => { const a = byName('settle-photo'); return a ? Math.round(a.effect.getComputedTiming().progress * 100) / 100 : null })(),
+    driftProgress: (() => { const a = byName('drift'); return a ? Math.round(a.effect.getComputedTiming().progress * 100) / 100 : null })(),
     ranges: [range('.band .text .mono'), range('.band .text h2'), range('.band .text h2 + p')],
+    supports: CSS.supports('animation-timeline: view()'),
   };
 })()`;
 
@@ -82,50 +96,47 @@ const setMotion = (value) =>
     ],
   });
 
-const toTop = () => evaluate("window.scrollTo({ top: 0, behavior: 'instant' }); 1");
-const toBand = () =>
-  evaluate("window.scrollTo({ top: document.querySelector('.band').offsetTop + 120, behavior: 'instant' }); 1");
-
 await send("Page.enable");
 await send("Runtime.enable");
 await setMotion("no-preference");
 await send("Page.navigate", { url: URL_TO_TEST });
 await sleep(2500);
 
-const a0 = await evaluate(PROBE);
-await toBand();
-await sleep(900);
-const a1 = await evaluate(PROBE);
+const pct = (t) => Number.parseFloat(String(t).replace("0px", "")) || 0;
+
+const atTop = await evaluate(READ_AT("0"));
+const atEntry = await evaluate(READ_AT("document.querySelector('.band').offsetTop + 150"));
+const atLeave = await evaluate(READ_AT("document.querySelector('.band').offsetTop + 600"));
 
 await setMotion("reduce");
-await toTop();
-await sleep(500);
-await toBand();
-await sleep(900);
-const r1 = await evaluate(PROBE);
+await evaluate("window.scrollTo({ top: 0, behavior: 'instant' }); 1");
+await sleep(400);
+const reduced = await evaluate(READ_AT("document.querySelector('.band').offsetTop + 150"));
 
-const scaled = (s) => Number.parseFloat(s) > 1;
-const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
-
-console.log("animation-timeline supported:", a0.supports);
+console.log("animation-timeline supported:", atTop.supports);
 console.log("");
 console.log("motion allowed");
-console.log("  before scroll:", JSON.stringify({ opacity: a0.opacity, scale: a0.scale, name: a0.name }));
-console.log("  after scroll: ", JSON.stringify({ opacity: a1.opacity, scale: a1.scale, name: a1.name }));
-console.log("  text ranges:  ", JSON.stringify(a0.ranges));
-console.log("reduce motion, in view");
-console.log("  ", JSON.stringify({ opacity: r1.opacity, scale: r1.scale, name: r1.name }));
+console.log("  at page top:   ", JSON.stringify({ op: atTop.opacity, scale: atTop.scale, tr: atTop.translate, names: atTop.names }));
+console.log("  band entering: ", JSON.stringify({ op: atEntry.opacity, scale: atEntry.scale, tr: atEntry.translate, drift: atEntry.driftProgress }));
+console.log("  band leaving:  ", JSON.stringify({ op: atLeave.opacity, scale: atLeave.scale, tr: atLeave.translate, drift: atLeave.driftProgress }));
+console.log("  text ranges:   ", JSON.stringify(atTop.ranges));
+console.log("reduce motion");
+console.log("  band in view:  ", JSON.stringify({ op: reduced.opacity, scale: reduced.scale, tr: reduced.translate, names: reduced.names }));
 
+const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
 const checks = [
-  ["timeline supported by this browser", a0.supports],
-  ["photo hidden before it enters view", a0.opacity < 0.5],
-  ["photo starts slightly scaled up", scaled(a0.scale)],
-  ["photo fully visible after entering view", a1.opacity > 0.95],
-  ["photo settles back to scale 1", settled(a1.scale)],
-  ["kicker/headline/body have three distinct ranges", new Set(a0.ranges).size === 3],
-  ["reduce motion: still fades", r1.name.includes("fade")],
-  ["reduce motion: no scale", settled(r1.scale)],
-  ["reduce motion: visible when in view", r1.opacity > 0.95],
+  ["timeline supported by this browser", atTop.supports],
+  ["photo hidden at page top", atTop.opacity < 0.5],
+  ["photo starts slightly scaled up", Number.parseFloat(atTop.scale) > 1],
+  ["photo visible once the band is in view", atEntry.opacity > 0.95],
+  ["photo settles back to scale 1", settled(atEntry.scale)],
+  ["kicker/headline/body have three distinct ranges", new Set(atTop.ranges).size === 3],
+  ["drift is a second animation on the photo", atEntry.names.includes("drift")],
+  ["drift travels further as the band leaves", pct(atLeave.translate) > pct(atEntry.translate)],
+  ["reduce motion: still fades", reduced.names.includes("fade-in")],
+  ["reduce motion: no scale", settled(reduced.scale)],
+  ["reduce motion: no drift", reduced.translate === "none"],
+  ["reduce motion: visible when in view", reduced.opacity > 0.95],
 ];
 
 console.log("");

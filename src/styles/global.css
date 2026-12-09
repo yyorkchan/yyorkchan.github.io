@@ -163,8 +163,23 @@ a:hover { color: var(--cream); }
 /* overflow: clip, not hidden. `overflow: hidden` makes this a scroll container,
    so animation-timeline: view() on the img inside would resolve against it -
    a box that never scrolls - and pin the reveal at its end state forever. */
-.media { position: relative; border-radius: 2px; overflow: clip; }
-.media img { width: 100%; height: clamp(300px, 42vw, 540px); object-fit: cover; }
+.media {
+  position: relative;
+  border-radius: 2px;
+  overflow: clip;
+  height: clamp(300px, 42vw, 540px);
+}
+/* The photo is taller than its window so the drift can travel without ever
+   exposing an edge. The chip stays outside it and therefore never moves, which
+   keeps backdrop-filter off the per-frame path. */
+.media img {
+  position: absolute;
+  top: -8%;
+  left: 0;
+  width: 100%;
+  height: 116%;
+  object-fit: cover;
+}
 .chip {
   position: absolute;
   left: 16px;
@@ -297,6 +312,12 @@ a:hover { color: var(--cream); }
       from { transform: scaleX(0); }
       to   { transform: scaleX(1); }
     }
+    /* drift: a slow vertical travel across the whole time the band is on screen.
+       5% of a 116%-tall photo stays inside the 8% margin, so no edge is exposed. */
+    @keyframes drift {
+      from { translate: 0 -5%; }
+      to   { translate: 0 5%; }
+    }
 
     /* Longhands, deliberately. If these are written as `animation: settle linear
        both 1ms` plus a separate animation-timeline, the CSS minifier folds the
@@ -305,12 +326,12 @@ a:hover { color: var(--cream); }
        and the reveal silently never runs. Longhands survive minification.
        animation-duration must be non-zero for scroll timelines in Firefox. */
     .band .media img {
-      animation-name: settle-photo;
-      animation-duration: 1ms;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 8% cover 30%;
+      animation-name: settle-photo, drift;
+      animation-duration: 1ms, 1ms;
+      animation-timing-function: linear, linear;
+      animation-fill-mode: both, both;
+      animation-timeline: view(), view();
+      animation-range: entry 8% cover 32%, cover 0% cover 100%;
     }
 
     /* kicker, headline, body arrive in sequence: one timeline, offset ranges */
