@@ -1,5 +1,8 @@
 ---
-import { Picture } from 'astro:assets';
+import { Picture, getImage } from 'astro:assets';
+import { readFile } from 'node:fs/promises';
+import path2 from 'node:path';
+import sharp from 'sharp';
 import Base from '../layouts/Base.astro';
 import journeys from '../data/journeys.json';
 
@@ -24,11 +27,52 @@ const PHOTOS: Record<string, ImageMetadata> = {
 };
 
 const hero = journeys[0];
+
+// Hero preload. Without it the browser cannot start the fetch until the CSS has
+// arrived and layout has resolved sizes="100vw". These are the exact same
+// candidates <Picture> emits, so this starts the download early without causing
+// a second, differently-hashed request.
+const HERO_QUALITY = 50;
+const HERO_WIDTHS = [768, 1280, 1600];
+const heroAvifSrcset = (
+  await Promise.all(
+    HERO_WIDTHS.map(async (w) => {
+      const img = await getImage({
+        src: PHOTOS[hero.photo],
+        width: w,
+        format: 'avif',
+        quality: HERO_QUALITY,
+      });
+      return img.src + ' ' + w + 'w';
+    })
+  )
+).join(', ');
+
+// A 24px blurred copy, inlined as a data URI on the hero image. It costs ~100
+// bytes in the HTML and paints immediately, so the frame is never empty while
+// the 73KB hero is still in flight.
+const heroSourcePath = path2.join(process.cwd(), 'src/assets/photos', hero.photo + '.jpg');
+const lqip = `data:image/webp;base64,${(
+  await sharp(await readFile(heroSourcePath))
+    .resize({ width: 24 })
+    .blur(1.2)
+    .webp({ quality: 32 })
+    .toBuffer()
+).toString('base64')}`;
 ---
 <Base
   title="York Chan — photographs and software from Hong Kong"
   description="Photographs and software from Hong Kong. Light is just time arriving, and these are the arrivals I kept."
 >
+  <link
+    rel="preload"
+    as="image"
+    type="image/avif"
+    imagesrcset={heroAvifSrcset}
+    imagesizes="100vw"
+    fetchpriority="high"
+    slot="head"
+  />
   <section class="hero" id="top">
     <Picture
       src={PHOTOS[hero.photo]}
@@ -40,7 +84,8 @@ const hero = journeys[0];
       loading="eager"
       fetchpriority="high"
       fallbackFormat="webp"
-      quality={62}
+      quality={HERO_QUALITY}
+      style={`background-image:url(${lqip});background-size:cover;background-position:50% 42%`}
       class="hero-img"
     />
     <div class="scrim"></div>
@@ -69,6 +114,8 @@ const hero = journeys[0];
             width={1080}
             alt={j.alt}
             loading="lazy"
+            fetchpriority="low"
+            decoding="async"
             fallbackFormat="webp"
             quality={58}
           />
