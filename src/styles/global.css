@@ -146,9 +146,13 @@ a:hover { color: var(--cream); }
   margin-top: 26px;
   max-width: 42ch;
   font-family: var(--serif);
-  font-size: 1.12rem;
+  /* the copy ends "time travel—stepping"; an em dash inside a word is a weak
+     break opportunity, so at phone width it overflowed and got clipped */
+  font-size: clamp(1rem, 2.4vw, 1.12rem);
   line-height: 1.55;
   color: rgba(244, 237, 228, 0.86);
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 .cue {
   position: absolute;
@@ -269,31 +273,43 @@ a:hover { color: var(--cream); }
   line-height: 2;
 }
 .end-links {
-  margin-top: 42px;
+  margin-top: 44px;
   display: flex;
-  gap: 34px;
+  gap: 14px;
   justify-content: center;
   flex-wrap: wrap;
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+/* the only real actions on the page: give them a shape instead of letting them
+   read as footnote furniture */
+.end-links a {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 11px 22px;
+  transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
+}
+.end-links a:hover {
+  border-color: var(--teal-b);
+  background: rgba(55, 163, 174, 0.1);
 }
 /* the one place teal and orange touch - the horizon that opened the page */
 .horizon {
   height: 1px;
-  margin-top: clamp(88px, 13vw, 160px);
+  margin-top: clamp(64px, 9vw, 110px);
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--teal-b) 55%, transparent) 18%,
-    color-mix(in srgb, var(--orange) 85%, transparent) 52%,
-    color-mix(in srgb, var(--gold) 72%, transparent) 74%,
+    color-mix(in srgb, var(--teal-b) 70%, transparent) 18%,
+    color-mix(in srgb, var(--orange) 95%, transparent) 52%,
+    color-mix(in srgb, var(--gold) 85%, transparent) 74%,
     transparent
   );
 }
 .foot {
-  padding: 26px var(--pad) 120px;
+  padding: 26px var(--pad) 76px;
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -305,6 +321,21 @@ a:hover { color: var(--cream); }
 @media (max-width: 860px) {
   .band { grid-template-columns: 1fr; }
   .band-flip .media { order: 0; }
+
+  /* On a phone the copy spans the full width, so a left-to-right vignette leaves
+     the right end of every line on bright sky. Darken the band the text actually
+     occupies instead, and keep the sky visible above and below it. */
+  .scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(11, 10, 20, 0.55) 0%,
+      rgba(11, 10, 20, 0.34) 16%,
+      rgba(11, 10, 20, 0.8) 34%,
+      rgba(11, 10, 20, 0.9) 66%,
+      rgba(11, 10, 20, 0.5) 84%,
+      var(--ink) 100%
+    );
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -340,8 +371,11 @@ a:hover { color: var(--cream); }
        layer's opacity - the cheapest thing a compositor can do - and it means
        something, because this whole site is light arriving at a place at a
        particular hour. It also replaces the old 3% zoom, which said nothing. */
+    /* Starts at 0.85 rather than 1: a ghost of the photograph stays visible in
+       the dark, so the frame reads as a photo not yet lit rather than a black box,
+       and the lift finishes as the frame finishes arriving (entry 100%). */
     @keyframes light-up {
-      from { opacity: 1; }
+      from { opacity: 0.85; }
       to   { opacity: 0; }
     }
     @keyframes draw {
@@ -376,7 +410,7 @@ a:hover { color: var(--cream); }
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: view();
-      animation-range: entry 12% entry 80%;
+      animation-range: entry 35% entry 100%;
     }
 
     /* kicker, headline, body arrive in sequence: one timeline, offset ranges */

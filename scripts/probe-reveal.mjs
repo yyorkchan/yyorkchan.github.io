@@ -101,6 +101,7 @@ await sleep(2500);
 const pct = (t) => Number.parseFloat(String(t).replace("0px", "")) || 0;
 
 const atTop = await evaluate(READ_AT("0"));
+const atMid = await evaluate(READ_AT("document.querySelector('.band').offsetTop - 300"));
 const atEntry = await evaluate(READ_AT("document.querySelector('.band').offsetTop + 150"));
 const atLeave = await evaluate(READ_AT("document.querySelector('.band').offsetTop + 600"));
 
@@ -113,6 +114,7 @@ console.log("animation-timeline supported:", atTop.supports);
 console.log("");
 console.log("motion allowed");
 console.log("  at page top:   ", JSON.stringify({ veil: atTop.veilOpacity, photo: atTop.photoOpacity, names: atTop.names }));
+console.log("  band rising:   ", JSON.stringify({ veil: atMid.veilOpacity }));
 console.log("  band entering: ", JSON.stringify({ veil: atEntry.veilOpacity, tr: atEntry.translate }));
 console.log("  band leaving:  ", JSON.stringify({ veil: atLeave.veilOpacity, tr: atLeave.translate }));
 console.log("  text ranges:   ", JSON.stringify(atTop.ranges));
@@ -122,7 +124,8 @@ console.log("  band in view:  ", JSON.stringify({ veil: reduced.veilOpacity, pho
 const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
 const checks = [
   ["timeline supported by this browser", atTop.supports],
-  ["veil covers the frame before it arrives", atTop.veilOpacity > 0.9],
+  ["veil covers the frame before it arrives", atTop.veilOpacity > 0.75],
+  ["veil lifts gradually rather than snapping", atMid.veilOpacity > 0.05 && atMid.veilOpacity < 0.75],
   ["veil is gone once the band is in view", atEntry.veilOpacity < 0.1],
   ["photo itself is never faded out (no generic zoom/fade)", atTop.photoOpacity > 0.95],
   ["no scale on the photo", settled(atTop.scale)],
