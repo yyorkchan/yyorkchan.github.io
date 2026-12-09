@@ -4,16 +4,72 @@
 // reduce-motion setting, scrolls, and reads computed styles - waiting two frames
 // after each scroll, because scroll timelines only update on the next frame.
 //
-// Usage: npm run build && (python3 -m http.server 8899 --directory dist &) && npm run probe
+// Usage: npm run build && npm run probe
+// Serves dist itself on a free port, so no separate server is needed. Pass a URL
+// as an argument to probe something else, or CHROME_PATH if Chrome is elsewhere.
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { createServer } from "node:http";
+import { existsSync, readFileSync, statSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const URL_TO_TEST = process.argv[2] || "http://localhost:8899/";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const DIST = path.join(process.cwd(), "dist");
+const TYPES = {
+  ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+  ".avif": "image/avif", ".webp": "image/webp", ".jpg": "image/jpeg",
+  ".png": "image/png", ".svg": "image/svg+xml", ".xml": "application/xml",
+  ".txt": "text/plain",
+};
+
+function serveDist() {
+  const server = createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    if (p.endsWith("/")) p += "index.html";
+    const file = path.join(DIST, p);
+    if (!file.startsWith(DIST) || !existsSync(file) || !statSync(file).isFile()) {
+      res.writeHead(404);
+      return res.end("not found");
+    }
+    res.writeHead(200, {
+      "content-type": TYPES[path.extname(file)] || "application/octet-stream",
+    });
+    res.end(readFileSync(file));
+  });
+  return new Promise((resolve) =>
+    server.listen(0, "127.0.0.1", () =>
+      resolve({ server, url: "http://127.0.0.1:" + server.address().port + "/" })
+    )
+  );
+}
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/opt/google/chrome/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+].filter(Boolean);
+const CHROME = CHROME_CANDIDATES.find((p) => existsSync(p));
+if (!CHROME) {
+  console.error("No Chrome found. Set CHROME_PATH to the browser binary.");
+  process.exit(1);
+}
+
+let served = null;
+let URL_TO_TEST = process.argv[2];
+if (!URL_TO_TEST) {
+  if (!existsSync(path.join(DIST, "index.html"))) {
+    console.error("No dist/index.html - run `npm run build` first.");
+    process.exit(1);
+  }
+  served = await serveDist();
+  URL_TO_TEST = served.url;
+}
+
 const profile = mkdtempSync(path.join(tmpdir(), "cdp-"));
-const PORT = 9333;
+const PORT = 9333 + Math.floor(Math.random() * 500);
 
 const chrome = spawn(CHROME, [
   "--headless=new", "--disable-gpu", "--hide-scrollbars",
@@ -138,6 +194,48 @@ console.log("  on the hero:   ", JSON.stringify(topBtnTop));
 console.log("  in a journey:  ", JSON.stringify(topBtnMid));
 
 const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
+
+// The ending is the one screen the bands never reach, so it gets its own
+// arrival. Sampled across the whole entry rather than at one guessed offset:
+// the widest spread of opacities is where the stagger is most visible.
+const endTop = await evaluate("document.querySelector('.end').offsetTop");
+const readEnding = async (y) => evaluate(`(async () => {
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  scrollTo({ top: ${y}, behavior: 'instant' });
+  await frame();
+  const o = (s) => Number(getComputedStyle(document.querySelector(s)).opacity);
+  return { mono: o('.end .mono'), h2: o('.end h2'), sub: o('.end-sub'), links: o('.end-links') };
+})()`);
+let endingSpread = null;
+for (let i = 0; i <= 10; i++) {
+  const s = await readEnding(endTop - 1113 + i * 60);
+  const vals = Object.values(s);
+  const spread = Math.max(...vals) - Math.min(...vals);
+  if (!endingSpread || spread > endingSpread.spread) endingSpread = { ...s, spread };
+}
+const endingSettled = await evaluate(`(async () => {
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  await frame();
+  const o = (s) => Number(getComputedStyle(document.querySelector(s)).opacity);
+  return [o('.end .mono'), o('.end h2'), o('.end-sub'), o('.end-links')];
+})()`);
+console.log("ending");
+console.log("  widest spread: ", JSON.stringify(endingSpread));
+console.log("  at the bottom: ", JSON.stringify(endingSettled.map((v) => Number(v.toFixed(2)))));
+
+// The reduce tier is what someone with "reduce motion" on actually gets, so the
+// ending has to arrive there too - opacity only, same sequence, no travel.
+await setMotion("reduce");
+let endingReduceSpread = null;
+for (let i = 0; i <= 10; i++) {
+  const s = await readEnding(endTop - 1113 + i * 60);
+  const vals = Object.values(s);
+  const spread = Math.max(...vals) - Math.min(...vals);
+  if (!endingReduceSpread || spread > endingReduceSpread.spread) endingReduceSpread = { ...s, spread };
+}
+console.log("  reduce tier:   ", JSON.stringify(endingReduceSpread));
+await setMotion("no-preference");
 // the closing horizon must actually finish drawing by the bottom of the page.
 // A view() range on a 1px-tall element cannot complete, which left it stuck at
 // about 40% width - this asserts it reaches the same width as the footer.
@@ -170,6 +268,10 @@ const checks = [
   ["back-to-top is hidden on the hero", topBtnTop.visibility === "hidden" && topBtnTop.opacity < 0.05],
   ["back-to-top is available in the journeys", topBtnMid.visibility === "visible" && topBtnMid.opacity > 0.9],
   ["closing horizon finishes drawing at the bottom", horizon.drawn >= horizon.target * 0.98],
+  ["ending text arrives in sequence, not all at once", endingSpread.spread > 0.3],
+  ["ending kicker leads the links", endingSpread.mono > endingSpread.links],
+  ["ending text is fully lit at the bottom", endingSettled.every((v) => v > 0.99)],
+  ["reduce motion: ending still arrives in sequence", endingReduceSpread.spread > 0.3],
 ];
 
 console.log("");
@@ -179,4 +281,5 @@ console.log("\n" + (checks.length - failed) + " passed, " + failed + " failed");
 
 ws.close();
 chrome.kill();
+served?.server.close();
 process.exit(failed ? 1 : 0);

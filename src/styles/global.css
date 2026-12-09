@@ -319,7 +319,7 @@ a:hover { color: var(--cream); }
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   color: var(--muted);
 }
 
@@ -503,6 +503,22 @@ a:hover { color: var(--cream); }
       animation-range: exit 0% exit 100%;
     }
 
+    /* The ending is the one screen the bands never reach, so it arrives the way
+       a band does: kicker, headline, sub, links in sequence off one timeline. The
+       horizon already draws across it, so the words light first and the line
+       closes - the last light arriving rather than a caption fading in. */
+    .end-inner > * {
+      animation-name: settle;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .end .mono      { animation-range: entry 20% entry 95%; }
+    .end h2         { animation-range: entry 30% entry 97%; }
+    .end .end-sub   { animation-range: entry 42% entry 99%; }
+    .end .end-links { animation-range: entry 52% entry 100%; }
+
     .horizon {
       transform-origin: left center;
       animation-name: draw;
@@ -548,5 +564,18 @@ a:hover { color: var(--cream); }
     .band .text .mono { animation-range: entry 20% entry 95%; }
     .band .text h2    { animation-range: entry 32% entry 97%; }
     .band .text p     { animation-range: entry 44% entry 100%; }
+
+    /* same rhythm at the end: opacity only, nothing travels */
+    .end-inner > * {
+      animation-name: fade-in;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .end .mono      { animation-range: entry 20% entry 95%; }
+    .end h2         { animation-range: entry 30% entry 97%; }
+    .end .end-sub   { animation-range: entry 42% entry 99%; }
+    .end .end-links { animation-range: entry 52% entry 100%; }
   }
 }

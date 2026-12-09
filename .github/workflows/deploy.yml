@@ -30,6 +30,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check
+      # Drives Chrome over DevTools for the 19 assertions a static check cannot
+      # see (scroll-driven reveals, veil, drift, back-to-top, closing horizon).
+      # The probe serves dist itself and looks for Chrome on PATH, which the
+      # ubuntu-latest image already has.
+      - run: npm run probe
       # enables Pages with source "GitHub Actions" on the first run, so the
       # deploy job has somewhere to publish without a manual settings click
       - uses: actions/configure-pages@v5
