@@ -1,7 +1,7 @@
-// Throwaway-not-throwaway: verifies the scroll reveal actually runs.
-// Headless screenshots cannot scroll, so this drives Chrome over the DevTools
-// protocol, overrides the host OS reduce-motion setting, and reads the computed
-// style of the first band's .media before and after scrolling it into view.
+// Verifies the scroll reveal actually runs, and that the stagger is really
+// staggered. Headless screenshots cannot scroll, so this drives Chrome over the
+// DevTools protocol, overrides the host OS reduce-motion setting, scrolls, and
+// reads computed styles.
 //
 // Usage: npm run build && (python3 -m http.server 8899 --directory dist &) && npm run probe
 import { spawn } from "node:child_process";
@@ -59,16 +59,18 @@ const evaluate = async (expression) => {
   return r.result?.value;
 };
 
+// photo: opacity + scale. text: the three ranges, to prove the stagger exists.
 const PROBE = `(() => {
-  const el = document.querySelector('.band .media');
-  const cs = getComputedStyle(el);
+  const img = document.querySelector('.band .media img');
+  const cs = getComputedStyle(img);
+  const range = (sel) => getComputedStyle(document.querySelector(sel)).animationRange;
   return {
     supports: CSS.supports('animation-timeline: view()'),
     opacity: Number(cs.opacity),
-    translate: cs.translate,
-    animationName: cs.animationName,
+    scale: cs.scale,
+    name: cs.animationName,
     timeline: cs.animationTimeline,
-    scrollY: Math.round(scrollY),
+    ranges: [range('.band .text .mono'), range('.band .text h2'), range('.band .text h2 + p')],
   };
 })()`;
 
@@ -102,23 +104,27 @@ await toBand();
 await sleep(900);
 const r1 = await evaluate(PROBE);
 
+const scaled = (s) => Number.parseFloat(s) > 1;
+const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
+
 console.log("animation-timeline supported:", a0.supports);
 console.log("");
 console.log("motion allowed");
-console.log("  before scroll:", JSON.stringify({ opacity: a0.opacity, translate: a0.translate, name: a0.animationName }));
-console.log("  after scroll: ", JSON.stringify({ opacity: a1.opacity, translate: a1.translate, name: a1.animationName }));
+console.log("  before scroll:", JSON.stringify({ opacity: a0.opacity, scale: a0.scale, name: a0.name }));
+console.log("  after scroll: ", JSON.stringify({ opacity: a1.opacity, scale: a1.scale, name: a1.name }));
+console.log("  text ranges:  ", JSON.stringify(a0.ranges));
 console.log("reduce motion, in view");
-console.log("  ", JSON.stringify({ opacity: r1.opacity, translate: r1.translate, name: r1.animationName }));
+console.log("  ", JSON.stringify({ opacity: r1.opacity, scale: r1.scale, name: r1.name }));
 
-const travels = (t) => t !== "none" && /\d/.test(t);
 const checks = [
   ["timeline supported by this browser", a0.supports],
-  ["hidden before it enters view", a0.opacity < 0.5],
-  ["travels 16px when motion is allowed", travels(a0.translate)],
-  ["fully visible after entering view", a1.opacity > 0.95],
-  ["settles to zero offset", a1.translate === "0px" || a1.translate === "0px 0px" || a1.translate === "none"],
-  ["reduce motion: still fades", r1.animationName.includes("fade")],
-  ["reduce motion: does not travel", !travels(r1.translate)],
+  ["photo hidden before it enters view", a0.opacity < 0.5],
+  ["photo starts slightly scaled up", scaled(a0.scale)],
+  ["photo fully visible after entering view", a1.opacity > 0.95],
+  ["photo settles back to scale 1", settled(a1.scale)],
+  ["kicker/headline/body have three distinct ranges", new Set(a0.ranges).size === 3],
+  ["reduce motion: still fades", r1.name.includes("fade")],
+  ["reduce motion: no scale", settled(r1.scale)],
   ["reduce motion: visible when in view", r1.opacity > 0.95],
 ];
 
