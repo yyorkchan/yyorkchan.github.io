@@ -504,8 +504,12 @@ a:hover { color: var(--cream); }
       animation-duration: 1ms;
       animation-timing-function: linear;
       animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 45%;
+      /* NOT view(): the line is 1px tall, so an entry/cover range is measured
+         against one pixel and its end sits past where the page can scroll to,
+         leaving the line permanently ~40% drawn (511px of 1267). Tied to page
+         scroll instead, it finishes exactly at the bottom. */
+      animation-timeline: scroll();
+      animation-range: 90% 100%;
     }
   }
 }

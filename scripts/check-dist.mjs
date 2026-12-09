@@ -97,6 +97,8 @@ check(
 
 // --- crawlability files ---
 check(existsSync(path.join(DIST, "sitemap-index.xml")), "sitemap-index.xml exists", "dist/sitemap-index.xml missing");
+// /sitemap.xml is what people and most tools try first
+check(existsSync(path.join(DIST, "sitemap.xml")), "sitemap.xml alias exists", "dist/sitemap.xml missing - is scripts/sitemap-alias.mjs wired into the build?");
 if (existsSync(path.join(DIST, "robots.txt"))) {
   const robots = await readFile(path.join(DIST, "robots.txt"), "utf8");
   check(

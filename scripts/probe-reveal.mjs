@@ -138,6 +138,21 @@ console.log("  on the hero:   ", JSON.stringify(topBtnTop));
 console.log("  in a journey:  ", JSON.stringify(topBtnMid));
 
 const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
+// the closing horizon must actually finish drawing by the bottom of the page.
+// A view() range on a 1px-tall element cannot complete, which left it stuck at
+// about 40% width - this asserts it reaches the same width as the footer.
+const horizon = await evaluate(`(async () => {
+  const h = document.querySelector('.horizon');
+  const withSameBox = document.querySelector('.foot');
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  await frame();
+  return { drawn: Math.round(h.getBoundingClientRect().width),
+           target: Math.round(withSameBox.getBoundingClientRect().width) };
+})()`);
+console.log("closing horizon");
+console.log("  at the bottom: ", JSON.stringify(horizon));
+
 const checks = [
   ["timeline supported by this browser", atTop.supports],
   ["veil covers the frame before it arrives", atTop.veilOpacity > 0.75],
@@ -154,6 +169,7 @@ const checks = [
   ["reduce motion: visible when in view", reduced.photoOpacity > 0.95],
   ["back-to-top is hidden on the hero", topBtnTop.visibility === "hidden" && topBtnTop.opacity < 0.05],
   ["back-to-top is available in the journeys", topBtnMid.visibility === "visible" && topBtnMid.opacity > 0.9],
+  ["closing horizon finishes drawing at the bottom", horizon.drawn >= horizon.target * 0.98],
 ];
 
 console.log("");

@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
+Sitemap: https://yyorkchan.github.io/sitemap.xml
 Sitemap: https://yyorkchan.github.io/sitemap-index.xml
