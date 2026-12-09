@@ -144,14 +144,18 @@ a:hover { color: var(--cream); }
 }
 .hero-sub {
   margin-top: 26px;
-  max-width: 42ch;
+  /* 46ch, not 42: at 42 the line broke after "stepping", splitting the phrase.
+     At 46 it breaks after "stepping back" (53/41 chars). text-wrap: pretty keeps
+     orphan protection without balance's habit of choosing the narrowest possible
+     lines - measured: balance re-breaks to 48/46 regardless of width. */
+  max-width: 46ch;
   font-family: var(--serif);
   /* the copy ends "time travel—stepping"; an em dash inside a word is a weak
      break opportunity, so at phone width it overflowed and got clipped */
   font-size: clamp(1rem, 2.4vw, 1.12rem);
   line-height: 1.55;
   color: rgba(244, 237, 228, 0.86);
-  text-wrap: balance;
+  text-wrap: pretty;
   overflow-wrap: break-word;
 }
 .cue {
