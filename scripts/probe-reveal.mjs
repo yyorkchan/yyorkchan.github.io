@@ -195,6 +195,42 @@ console.log("  in a journey:  ", JSON.stringify(topBtnMid));
 
 const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
 
+// Drift geometry, measured at five points across the whole cover range. Gives
+// the travel in real pixels, how it is distributed (linear vs eased), and - the
+// part that matters for a photo - whether the travel still fits inside the
+// overhang, since anything larger slides the image off its own window.
+const driftProfile = await evaluate(`(async () => {
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const band = document.querySelector('.band');
+  const media = band.querySelector('.media');
+  const img = band.querySelector('.media img');
+  const box = media.getBoundingClientRect();
+  const top = box.top + scrollY, h = box.height;
+  const span = innerHeight + h;
+  const at = async (y) => {
+    scrollTo({ top: Math.round(y), behavior: 'instant' });
+    await frame();
+    const t = getComputedStyle(img).translate.split(' ')[1];
+    return Number.parseFloat(t) || 0;
+  };
+  const start = top - innerHeight;
+  const samples = [];
+  for (let i = 0; i <= 4; i++) samples.push(await at(start + span * (i / 4)));
+  return { samples, span, imgH: img.getBoundingClientRect().height, boxH: h };
+})()`);
+const travelPct = Math.abs(driftProfile.samples[4] - driftProfile.samples[0]);
+const travelPx = (travelPct / 100) * driftProfile.imgH;
+const overhangPx = (driftProfile.imgH - driftProfile.boxH) / 2;
+const lagPct = (travelPx / driftProfile.span) * 100;
+const firstStep = Math.abs(driftProfile.samples[1] - driftProfile.samples[0]);
+const midStep = Math.abs(driftProfile.samples[2] - driftProfile.samples[1]);
+console.log("drift");
+console.log("  samples:       ", JSON.stringify(driftProfile.samples.map((v) => Number(v.toFixed(2)))));
+console.log("  travel:        ", travelPct.toFixed(1) + "% of image = " + travelPx.toFixed(1) + "px");
+console.log("  overhang/side: ", overhangPx.toFixed(1) + "px");
+console.log("  lags scroll by:", lagPct.toFixed(1) + "%");
+console.log("  step 1 vs 2:   ", firstStep.toFixed(2) + " vs " + midStep.toFixed(2));
+
 // The ending is the one screen the bands never reach, so it gets its own
 // arrival. Sampled across the whole entry rather than at one guessed offset:
 // the widest spread of opacities is where the stagger is most visible.
@@ -272,9 +308,13 @@ const checks = [
   ["ending kicker leads the links", endingSpread.mono > endingSpread.links],
   ["ending text is fully lit at the bottom", endingSettled.every((v) => v > 0.99)],
   ["reduce motion: ending still arrives in sequence", endingReduceSpread.spread > 0.3],
+  // Amplitude is deliberately not asserted: +/-8% was tried against +/-4.2% and
+  // bought nothing but a tighter crop, so the target is "all the travel this
+  // frame can carry", which is what the overhang ratio below measures.
+  ["drift uses most of the overhang available to it", travelPx / 2 >= overhangPx * 0.8],
+  ["drift eases instead of running at constant speed", midStep > firstStep * 1.15],
+  ["drift travel stays inside the overhang (no exposed edge)", travelPx / 2 <= overhangPx + 0.5],
 ];
-
-console.log("");
 for (const [label, ok] of checks) console.log((ok ? "  PASS  " : "  FAIL  ") + label);
 const failed = checks.filter(([, ok]) => !ok).length;
 console.log("\n" + (checks.length - failed) + " passed, " + failed + " failed");

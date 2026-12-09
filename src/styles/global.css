@@ -189,7 +189,13 @@ a:hover { color: var(--cream); }
 /* The photo is taller than its window so the drift can travel without ever
    exposing an edge. The chip is a sibling of the image rather than a child, so
    the drift never moves it - but the veil still fades over it, so the label
-   resolves out of the dark along with the frame. */
+   resolves out of the dark along with the frame.
+
+   110% tall with a 5% overhang each side. A bigger frame was tried (120%, +/-8%
+   travel, 7.6% parallax against 2.5%) and reverted: it cropped 20% more of the
+   photograph - the summit lost its sky - and still read as a still image, because
+   the frame itself travels at scroll speed. Tuning amplitude on a moving frame
+   buys nothing; the drift may as well use the overhang it already has. */
 .media img {
   position: absolute;
   top: -5%;
@@ -433,11 +439,13 @@ a:hover { color: var(--cream); }
       to   { transform: scaleX(1); }
     }
     /* drift: a slow vertical travel across the whole time the band is on screen.
-       +/-3% of a 110%-tall photo stays inside the 5% overhang at each end, so no
-       edge is ever exposed. */
+       +/-4.2% of a 110%-tall photo is 24.9px, inside the 27px overhang at each
+       end, so no edge is ever exposed - as much travel as this frame can carry.
+       Eased rather than linear: at constant speed even this reads as a still
+       image, because the eye is tracking a frame that is moving at scroll speed. */
     @keyframes drift {
-      from { translate: 0 -3%; }
-      to   { translate: 0 3%; }
+      from { translate: 0 -4.2%; }
+      to   { translate: 0 4.2%; }
     }
 
     /* Longhands, deliberately. If these are written as `animation: settle linear
@@ -449,7 +457,7 @@ a:hover { color: var(--cream); }
     .band .media img {
       animation-name: drift;
       animation-duration: 1ms;
-      animation-timing-function: linear;
+      animation-timing-function: ease-in-out;
       animation-fill-mode: both;
       animation-timeline: view();
       animation-range: cover 0% cover 100%;
