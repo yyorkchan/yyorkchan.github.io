@@ -288,20 +288,56 @@ a:hover { color: var(--cream); }
       to   { transform: scaleX(1); }
     }
 
-    /* animation-timeline must be declared after the `animation` shorthand,
-       and Firefox needs a non-zero duration, hence the 1ms. */
+    /* Longhands, deliberately. If these are written as `animation: settle linear
+       both 1ms` plus a separate animation-timeline, the CSS minifier folds the
+       timeline into the shorthand (`animation: 1ms linear both settle view()`),
+       and Chrome rejects that declaration outright - animation-name becomes none
+       and the reveal silently never runs. Longhands survive minification.
+       animation-duration must be non-zero for scroll timelines in Firefox. */
     .band .media,
     .band .text {
-      animation: settle linear both 1ms;
+      animation-name: settle;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 8% cover 26%;
     }
 
     .horizon {
       transform-origin: left center;
-      animation: draw linear both 1ms;
+      animation-name: draw;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 30% cover 45%;
+    }
+  }
+}
+
+/* Reduced motion: nothing travels and the horizon does not sweep, but the bands
+   still fade in - a change in opacity is not vestibular motion. Anyone with
+   "reduce motion" on gets a quieter page rather than a static one. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .hero-inner > * { animation: fade-in 450ms linear both; }
+  .hero-inner > *:nth-child(2) { animation-delay: 60ms; }
+  .hero-inner > *:nth-child(3) { animation-delay: 140ms; }
+
+  @supports (animation-timeline: view()) {
+    .band .media,
+    .band .text {
+      animation-name: fade-in;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
     }
   }
 }

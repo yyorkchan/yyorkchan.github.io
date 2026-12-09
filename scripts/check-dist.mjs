@@ -143,11 +143,13 @@ if (cssFiles.length === 0) {
   const guard = css.match(/@supports\s*\(animation-timeline:\s*view\(\)\)\s*\{/);
   check(Boolean(guard), "scroll reveals sit behind @supports (animation-timeline: view())", "no @supports (animation-timeline: view()) guard in the built CSS");
 
-  let guardBlock = "";
-  if (guard) {
+  // every keyframes block that drives a reveal must sit inside a view() guard,
+  // so a browser without scroll timelines can never be left at opacity:0
+  const guardRanges = [];
+  for (const m of css.matchAll(/@supports\s*\(animation-timeline:\s*view\(\)\)\s*\{/g)) {
     let depth = 0;
-    const start = guard.index + guard[0].length - 1;
-    let end = -1;
+    const start = m.index + m[0].length - 1;
+    let end = css.length;
     for (let i = start; i < css.length; i++) {
       if (css[i] === "{") depth++;
       else if (css[i] === "}") {
@@ -155,18 +157,40 @@ if (cssFiles.length === 0) {
         if (depth === 0) { end = i; break; }
       }
     }
-    guardBlock = end > start ? css.slice(start, end + 1) : "";
+    guardRanges.push([start, end]);
   }
+  const inside = (i) => guardRanges.some(([s, e]) => i > s && i < e);
 
+  const settleAt = [...css.matchAll(/@keyframes settle/g)].map((m) => m.index);
   check(
-    guardBlock.includes("@keyframes settle"),
+    settleAt.length > 0 && settleAt.every(inside),
     "reveal keyframes live inside the guard",
-    "@keyframes settle is not inside the @supports guard - unsupported browsers would see opacity:0 forever"
+    "@keyframes settle is not inside a @supports view() guard - unsupported browsers would sit at opacity:0"
   );
+  const fadeAt = [...css.matchAll(/@keyframes fade-in/g)].map((m) => m.index);
+  if (fadeAt.length) {
+    check(
+      settleAt.every(inside) && guardRanges.length > 0,
+      "reduced-motion fade also guarded",
+      "the reduced-motion fade is defined without a view() guard"
+    );
+  }
   check(
     /prefers-reduced-motion:\s*no-preference/.test(css),
     "motion gated on prefers-reduced-motion",
     "motion is not gated on prefers-reduced-motion: no-preference"
+  );
+
+  // Chrome rejects a timeline inside the `animation` shorthand, and the CSS
+  // minifier will happily produce exactly that from shorthand + animation-timeline.
+  // The result is an animation-name of `none` and a reveal that never runs.
+  const folded = css.match(/animation:[^;}]*view\(/);
+  check(
+    !folded,
+    "animation-timeline is not folded into the animation shorthand",
+    "minifier folded the timeline into the animation shorthand (" +
+      (folded ? folded[0].slice(0, 60) : "") +
+      ") - Chrome rejects that declaration and the reveal never runs"
   );
 }
 
