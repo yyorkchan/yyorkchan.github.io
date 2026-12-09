@@ -121,6 +121,22 @@ console.log("  text ranges:   ", JSON.stringify(atTop.ranges));
 console.log("reduce motion");
 console.log("  band in view:  ", JSON.stringify({ veil: reduced.veilOpacity, photo: reduced.photoOpacity, names: reduced.names }));
 
+// back-to-top: hidden on the hero, present once you are into the journeys
+await setMotion("no-preference");
+const totopAt = async (y) => evaluate(`(async () => {
+  const b = document.querySelector('.totop');
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  scrollTo({ top: ${y}, behavior: 'instant' });
+  await frame();
+  const cs = getComputedStyle(b);
+  return { opacity: Number(cs.opacity), visibility: cs.visibility };
+})()`);
+const topBtnTop = await totopAt("0");
+const topBtnMid = await totopAt("document.querySelector('.band').offsetTop + 600");
+console.log("back to top");
+console.log("  on the hero:   ", JSON.stringify(topBtnTop));
+console.log("  in a journey:  ", JSON.stringify(topBtnMid));
+
 const settled = (s) => s === "none" || Number.parseFloat(s) === 1;
 const checks = [
   ["timeline supported by this browser", atTop.supports],
@@ -136,6 +152,8 @@ const checks = [
   ["reduce motion: photo fades instead", reduced.names.includes("fade-in")],
   ["reduce motion: no drift", reduced.translate === "none"],
   ["reduce motion: visible when in view", reduced.photoOpacity > 0.95],
+  ["back-to-top is hidden on the hero", topBtnTop.visibility === "hidden" && topBtnTop.opacity < 0.05],
+  ["back-to-top is available in the journeys", topBtnMid.visibility === "visible" && topBtnMid.opacity > 0.9],
 ];
 
 console.log("");

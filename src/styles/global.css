@@ -128,7 +128,7 @@ a:hover { color: var(--cream); }
 .hero-inner { position: relative; z-index: 2; width: min(1120px, 90vw); }
 .hero-inner .mono { color: var(--gold); margin-bottom: 22px; }
 .hero h1 {
-  font-size: clamp(2.6rem, 6.4vw, 5.4rem);
+  font-size: clamp(2.15rem, 6.4vw, 5.4rem);
   line-height: 0.96;
   letter-spacing: -0.035em;
   font-weight: 600;
@@ -316,6 +316,48 @@ a:hover { color: var(--cream); }
   gap: 14px;
   font-size: 0.62rem;
   color: var(--muted);
+}
+
+/* A way back up once the hero has gone: after the hero the nav has scrolled
+   away and the only other route is the ending. Deliberately solid, no
+   backdrop-filter - a blur pinned over scrolling content is the expensive case. */
+.totop {
+  position: fixed;
+  right: clamp(14px, 2.5vw, 24px);
+  bottom: clamp(14px, 2.5vw, 24px);
+  z-index: 30;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(21, 14, 36, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--cream);
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0;
+  visibility: hidden;
+}
+.totop:hover {
+  border-color: var(--teal-b);
+  background: rgb(21, 14, 36);
+}
+/* hidden by default, so a browser without scroll timelines simply never shows
+   it; the ending's "Back to top" still exists there */
+@supports (animation-timeline: scroll()) {
+  @keyframes totop-in {
+    from { opacity: 0; visibility: hidden; }
+    to   { opacity: 1; visibility: visible; }
+  }
+  .totop {
+    animation-name: totop-in;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll();
+    animation-range: 700px 1100px;
+  }
 }
 
 @media (max-width: 860px) {
