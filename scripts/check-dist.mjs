@@ -1,5 +1,5 @@
 // Asserts the built page is indexable and pre-rendered. Run after `npm run build`.
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
@@ -125,6 +125,50 @@ check(
   fragments.length + " in-page anchors resolve to ids",
   "anchors with no matching id: " + (danglingFragments.join(", ") || "none")
 );
+
+// --- motion must not be able to hide the page ---
+// The band/horizon reveal starts at opacity:0 and only becomes visible as it
+// enters the viewport, which is a scroll-timeline feature. If that start state
+// were not inside the @supports guard, every browser without scroll-driven
+// animations (and any crawler) would get a blank page. So: the guard must exist,
+// and the reveal keyframes must sit inside it.
+const cssFiles = (await readdir(path.join(DIST, "_astro"))).filter((f) => f.endsWith(".css"));
+if (cssFiles.length === 0) {
+  fails.push("no built CSS found in dist/_astro");
+} else {
+  const css = (
+    await Promise.all(cssFiles.map((f) => readFile(path.join(DIST, "_astro", f), "utf8")))
+  ).join("\n");
+
+  const guard = css.match(/@supports\s*\(animation-timeline:\s*view\(\)\)\s*\{/);
+  check(Boolean(guard), "scroll reveals sit behind @supports (animation-timeline: view())", "no @supports (animation-timeline: view()) guard in the built CSS");
+
+  let guardBlock = "";
+  if (guard) {
+    let depth = 0;
+    const start = guard.index + guard[0].length - 1;
+    let end = -1;
+    for (let i = start; i < css.length; i++) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}") {
+        depth--;
+        if (depth === 0) { end = i; break; }
+      }
+    }
+    guardBlock = end > start ? css.slice(start, end + 1) : "";
+  }
+
+  check(
+    guardBlock.includes("@keyframes settle"),
+    "reveal keyframes live inside the guard",
+    "@keyframes settle is not inside the @supports guard - unsupported browsers would see opacity:0 forever"
+  );
+  check(
+    /prefers-reduced-motion:\s*no-preference/.test(css),
+    "motion gated on prefers-reduced-motion",
+    "motion is not gated on prefers-reduced-motion: no-preference"
+  );
+}
 
 for (const m of oks) console.log("  PASS  " + m);
 for (const m of fails) console.log("  FAIL  " + m);

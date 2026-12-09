@@ -258,3 +258,50 @@ a:hover { color: var(--cream); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* ---------- motion ----------
+   Every effect here is an enhancement. The reveal keyframes for bands and the
+   horizon live ONLY inside @supports (animation-timeline: view()), so a browser
+   without scroll-driven animations - or one with JS off - renders the page fully
+   visible. An unguarded `opacity: 0` start state would leave a blank page for
+   those users and for crawlers, which is why scripts/check-dist.mjs asserts that
+   no opacity:0 appears before the @supports guard. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from { opacity: 0; translate: 0 12px; }
+    to   { opacity: 1; translate: 0 0; }
+  }
+
+  /* hero settles once on load - plain CSS animation, no scroll timeline */
+  .hero-inner > * { animation: rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .hero-inner > *:nth-child(2) { animation-delay: 100ms; }
+  .hero-inner > *:nth-child(3) { animation-delay: 220ms; }
+  .cue { animation: rise 900ms ease 700ms both; }
+
+  @supports (animation-timeline: view()) {
+    @keyframes settle {
+      from { opacity: 0; translate: 0 16px; }
+      to   { opacity: 1; translate: 0 0; }
+    }
+    @keyframes draw {
+      from { transform: scaleX(0); }
+      to   { transform: scaleX(1); }
+    }
+
+    /* animation-timeline must be declared after the `animation` shorthand,
+       and Firefox needs a non-zero duration, hence the 1ms. */
+    .band .media,
+    .band .text {
+      animation: settle linear both 1ms;
+      animation-timeline: view();
+      animation-range: entry 8% cover 26%;
+    }
+
+    .horizon {
+      transform-origin: left center;
+      animation: draw linear both 1ms;
+      animation-timeline: view();
+      animation-range: entry 30% cover 45%;
+    }
+  }
+}
