@@ -169,14 +169,41 @@ if (cssFiles.length === 0) {
     "reveal keyframes live inside the guard",
     "@keyframes settle is not inside a @supports view() guard - unsupported browsers would sit at opacity:0"
   );
-  const fadeAt = [...css.matchAll(/@keyframes fade-in/g)].map((m) => m.index);
-  if (fadeAt.length) {
-    check(
-      settleAt.every(inside) && guardRanges.length > 0,
-      "reduced-motion fade also guarded",
-      "the reduced-motion fade is defined without a view() guard"
-    );
+  // The failure mode that would blank the page for a crawler or an older
+  // browser is an `animation-timeline` declared without an @supports guard: the
+  // timeline never advances there, so a `from { opacity: 0 }` start state is
+  // never left. Comments are stripped first - they discuss timelines without
+  // declaring one.
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const supportsRanges = [];
+  for (const m of bare.matchAll(/@supports\s*\((?:[^()]|\([^()]*\))*\)\s*\{/g)) {
+    if (!m[0].includes("animation-timeline")) continue;
+    let depth = 0;
+    const start = m.index + m[0].length - 1;
+    let end = bare.length;
+    for (let i = start; i < bare.length; i++) {
+      if (bare[i] === "{") depth++;
+      else if (bare[i] === "}") {
+        depth--;
+        if (depth === 0) { end = i; break; }
+      }
+    }
+    supportsRanges.push([start, end]);
   }
+  // Only declarations, which always follow "{" or ";" - the same words also
+  // appear inside the @supports condition that guards them.
+  const unguardedTimelines = [...bare.matchAll(/[;{]\s*animation-timeline:/g)].filter(
+    (m) => {
+      const at = m.index + m[0].indexOf("animation-timeline");
+      return !supportsRanges.some(([s, e]) => at > s && at < e);
+    }
+  );
+  check(
+    unguardedTimelines.length === 0,
+    "every animation-timeline sits inside an @supports guard",
+    unguardedTimelines.length +
+      " animation-timeline declarations outside an @supports guard - a browser without scroll timelines would hold the element at its start state"
+  );
   check(
     /prefers-reduced-motion:\s*no-preference/.test(css),
     "motion gated on prefers-reduced-motion",

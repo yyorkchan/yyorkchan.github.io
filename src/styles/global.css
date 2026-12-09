@@ -187,8 +187,9 @@ a:hover { color: var(--cream); }
   height: clamp(300px, 42vw, 540px);
 }
 /* The photo is taller than its window so the drift can travel without ever
-   exposing an edge. The chip stays outside it and therefore never moves, which
-   keeps backdrop-filter off the per-frame path. */
+   exposing an edge. The chip is a sibling of the image rather than a child, so
+   the drift never moves it - but the veil still fades over it, so the label
+   resolves out of the dark along with the frame. */
 .media img {
   position: absolute;
   top: -5%;
@@ -360,7 +361,10 @@ a:hover { color: var(--cream); }
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: scroll();
-    animation-range: 700px 1100px;
+    /* measured against the hero, not a fixed pixel count: a tall window keeps
+       the hero on screen well past 700px, and the pill would otherwise fade in
+       over the photo it is offering to scroll away from */
+    animation-range: 100svh 130svh;
   }
 }
 
@@ -429,7 +433,8 @@ a:hover { color: var(--cream); }
       to   { transform: scaleX(1); }
     }
     /* drift: a slow vertical travel across the whole time the band is on screen.
-       5% of a 116%-tall photo stays inside the 8% margin, so no edge is exposed. */
+       +/-3% of a 110%-tall photo stays inside the 5% overhang at each end, so no
+       edge is ever exposed. */
     @keyframes drift {
       from { translate: 0 -3%; }
       to   { translate: 0 3%; }
