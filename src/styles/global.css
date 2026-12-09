@@ -221,18 +221,18 @@ a:hover { color: var(--cream); }
 .text .mono {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   color: var(--teal-b);
   margin-bottom: 18px;
 }
-/* a short rule before the region name - the one editorial device that makes the
-   text column read as composed rather than stacked */
+/* a leader line before the region name. 40px at 45% so it reads as a rule, not
+   as an em dash stuck to the label - at 28px/60% it looked like punctuation. */
 .text .mono::before {
   content: "";
-  width: 28px;
+  width: 40px;
   height: 1px;
   background: currentColor;
-  opacity: 0.6;
+  opacity: 0.45;
   flex: none;
 }
 .text h2 {
