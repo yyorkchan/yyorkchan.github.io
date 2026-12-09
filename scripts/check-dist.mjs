@@ -42,6 +42,14 @@ check(
   "canonical missing or not https://yyorkchan.github.io/ - got " + (canonical ?? "none")
 );
 
+// --- Google Search Console ownership proof must survive every build ---
+const gsv = html.match(/<meta name="google-site-verification" content="([^"]+)"/)?.[1];
+check(
+  gsv === "CNmMmM_z2W_0TO_HHgbX0N5B88PsIYGEBJ0t8K5vsd8",
+  "google-site-verification meta present",
+  "google-site-verification meta missing or changed: " + (gsv ?? "none")
+);
+
 // --- JSON-LD ---
 const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 let person = false;
